@@ -81,5 +81,17 @@ ok(SALAWAT_INTERVALS.join() === '15,30,60,120,180', 'salawat interval choices');
 const mig = ensureUserExtras({ points: 777, settings: { dailyGoal: 10 } });
 ok(mig.points === 777 && mig.settings.salawatEnabled === true && mig.settings.salawatIntervalMin === 60 && mig.tasbih, 'v1.4 migration preserves progress, adds tasbih/salawat defaults');
 
+// v1.6 Shahinaz riddles logic
+{
+  const { RIDDLES, BANDS, bandOfLevel, levelRiddles, dailyRiddle, starsFor, bandComplete, freshShahinaz } = await import('../src/data/riddles.js');
+  ok(RIDDLES.length === 500 && BANDS.length === 10, 'shahinaz 500 riddles / 10 bands');
+  ok(bandOfLevel(1) === 0 && bandOfLevel(10) === 0 && bandOfLevel(11) === 1 && bandOfLevel(100) === 9, 'shahinaz band mapping');
+  const lv = levelRiddles(1);
+  ok(lv.length === 5 && lv.every((r) => r.options.length === 4 && r.options[r.correct] === r.a), 'shahinaz level = 5 riddles, correct option wired');
+  ok(dailyRiddle('2026-12-30').id === dailyRiddle('2026-12-30').id, 'shahinaz daily deterministic');
+  ok(starsFor(5) === 3 && starsFor(4) === 2 && starsFor(3) === 1 && starsFor(2) === 0, 'shahinaz stars');
+  const p = freshShahinaz(); for (let l = 1; l <= 10; l++) p.levels[l] = { best: 3 };
+  ok(bandComplete(p, 0) && !bandComplete(p, 1), 'shahinaz band badge completion');
+}
 console.log(fail ? `\n${fail} FAILURES` : '\nALL FEATURE TESTS OK');
 process.exit(fail ? 1 : 0);

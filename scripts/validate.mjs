@@ -10,6 +10,7 @@ import { CATEGORIES } from '../src/data/taxonomy.js';
 import { SUBS } from '../src/data/taxonomy-subs.js';
 CATEGORIES.forEach((c) => { c.subs = SUBS[c.id] || []; });
 import { textualViolation } from '../src/data/textual.js';
+import { RIDDLES, RIDDLE_TYPES, BANDS } from '../src/data/riddles.js';
 const curated = readdirSync(new URL('../src/data/curated/', import.meta.url))
   .filter((f) => f.endsWith('.json'))
   .flatMap((f) => JSON.parse(readFileSync(new URL('../src/data/curated/' + f, import.meta.url), 'utf8')));
@@ -54,5 +55,26 @@ const covered = new Set(bank.map((q) => q.category + '/' + q.subcategory));
 console.log('SUBCATEGORIES covered', covered.size, '/', CATEGORIES.reduce((n, c) => n + c.subs.length, 0));
 for (const c of CATEGORIES) for (const sub of c.subs) if (!covered.has(c.id + '/' + sub)) console.log('  EMPTY SUB:', c.id, sub);
 console.log('TEXTUAL RULE: numeric-option questions =', numericOptionCount, '| arithmetic-stem questions =', arithmeticCount, '| missing explanation =', missingExplanation);
+
+// --- v1.6 أحجيات الجدة شهيناز: 500 riddles, 100 levels x5, 10 bands x50 ---
+{
+  const rq = new Set(); let rErr = 0;
+  const numericOpt = (o) => /^[\d\s.,/\-+]+$/.test(String(o).trim());
+  for (const r of RIDDLES) {
+    const key = r.q.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (rq.has(key)) { errors.push('riddle dup ' + r.id); rErr++; } rq.add(key);
+    const opts = [r.a, ...r.w];
+    if (opts.length !== 4 || new Set(opts.map(String)).size !== 4) { errors.push('riddle options ' + r.id); rErr++; }
+    if (!r.hint?.trim() || !r.why?.trim()) { errors.push('riddle hint/why ' + r.id); rErr++; }
+    if (!RIDDLE_TYPES.includes(r.type)) { errors.push('riddle type ' + r.id + ' ' + r.type); rErr++; }
+    if (opts.filter(numericOpt).length >= 3) { errors.push('riddle numeric options ' + r.id); rErr++; }
+    if (/احسب|ناتج الجمع|ناتج الطرح/.test(r.q)) { errors.push('riddle arithmetic ' + r.id); rErr++; }
+  }
+  const perBand = BANDS.map((_, b) => RIDDLES.filter((r) => r.band === b).length);
+  const perLevelOk = Array.from({ length: 100 }, (_, i) => RIDDLES.filter((r) => r.level === i + 1).length).every((n) => n === 5);
+  console.log('SHAHINAZ RIDDLES', RIDDLES.length, '| per band', perBand.join(','), '| 5/level', perLevelOk, '| errors', rErr);
+  if (RIDDLES.length !== 500 || perBand.some((n) => n !== 50) || !perLevelOk) errors.push('riddle counts');
+}
+
 if (errors.length) { console.error('ERRORS', errors.length); console.error(errors.slice(0, 30).join('\n')); process.exit(1); }
 console.log('VALIDATION OK');

@@ -158,3 +158,65 @@ export function BankLoading({ error, onRetry }) {
   </section></div>);
 }
 export const starsOf = (c) => { if (!c) return 0; const r = c.best / (c.total || 20); return r >= 1 ? 3 : r >= 0.9 ? 2 : r >= 0.8 ? 1 : 0; };
+
+// الجدة شهيناز — cartoon grandmother character (v1.6), custom SVG, no emoji.
+// Algerian touches: cream haik-style headscarf with gold trim, gold earrings
+// and necklace, navy traditional dress with gold embroidery, round glasses.
+// mood: idle | happy | celebrate | encourage | think
+export function GrandmaAvatar({ size = 96, mood = 'idle' }) {
+  const mouth = mood === 'happy' || mood === 'celebrate'
+    ? 'M48 78q12 12 24 0q-3 10-12 10t-12-10z' // open smile
+    : mood === 'encourage' ? 'M50 80q10 6 20 0' // gentle smile
+    : mood === 'think' ? 'M52 82q8-4 16 0' // pondering
+    : 'M49 79q11 8 22 0';
+  const browY = mood === 'think' ? 50 : 52;
+  return (
+    <svg className={`grandma-svg mood-${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="الجدة شهيناز">
+      <circle cx="60" cy="60" r="58" fill="#10295c" />
+      <circle cx="60" cy="60" r="58" fill="none" stroke="#d4af37" strokeWidth="2.5" />
+      <circle cx="60" cy="60" r="51" fill="#16336e" />
+      {/* dress */}
+      <path d="M22 118c4-20 18-30 38-30s34 10 38 30z" fill="#0a1f44" />
+      <path d="M22 118c4-20 18-30 38-30s34 10 38 30" fill="none" stroke="#d4af37" strokeWidth="2.5" />
+      <path d="M44 92l16 14 16-14" fill="none" stroke="#d4af37" strokeWidth="2.5" strokeLinejoin="round" />
+      <circle cx="60" cy="108" r="3.2" fill="#d4af37" />
+      {/* necklace */}
+      <path d="M46 90q14 12 28 0" fill="none" stroke="#d4af37" strokeWidth="2" strokeDasharray="0.1 5" strokeLinecap="round" />
+      {/* face */}
+      <ellipse cx="60" cy="62" rx="27" ry="30" fill="#f2c79b" />
+      {/* ears + gold earrings */}
+      <circle cx="33" cy="66" r="5" fill="#f2c79b" /><circle cx="87" cy="66" r="5" fill="#f2c79b" />
+      <circle cx="33" cy="74" r="3" fill="#d4af37" /><circle cx="87" cy="74" r="3" fill="#d4af37" />
+      {/* haik headscarf */}
+      <path d="M30 62c-2-26 12-40 30-40s32 14 30 40c-6-16-16-24-30-24S36 46 30 62z" fill="#f7efdc" />
+      <path d="M30 62c6-16 16-24 30-24s24 8 30 24" fill="none" stroke="#d4af37" strokeWidth="2.5" />
+      <path d="M28 60c-3 14 0 26 6 34l8-6c-5-8-7-18-6-28zM92 60c3 14 0 26-6 34l-8-6c5-8 7-18 6-28z" fill="#f7efdc" />
+      <circle cx="60" cy="24" r="6" fill="#f7efdc" stroke="#d4af37" strokeWidth="2" />
+      <path d="M84 30l1.4 3.4L89 34.8l-3.6 1.4L84 39.6l-1.4-3.4L79 34.8l3.6-1.4z" fill="#d4af37" />
+      {/* brows */}
+      <path d={`M42 ${browY}q6-4 12-1M66 ${browY - 1}q6-3 12 1`} fill="none" stroke="#7a5a3a" strokeWidth="2.4" strokeLinecap="round" />
+      {/* eyes */}
+      {mood === 'celebrate' ? (<>
+        <path d="M43 62q5-6 10 0M67 62q5-6 10 0" fill="none" stroke="#3a2a1a" strokeWidth="2.6" strokeLinecap="round" />
+      </>) : (<>
+        <circle cx="48" cy="61" r="3.4" fill="#3a2a1a" /><circle cx="72" cy="61" r="3.4" fill="#3a2a1a" />
+        <circle cx="49.2" cy="59.8" r="1.1" fill="#fff" /><circle cx="73.2" cy="59.8" r="1.1" fill="#fff" />
+      </>)}
+      {/* traditional round glasses */}
+      <circle cx="48" cy="61" r="10.5" fill="rgba(255,255,255,.14)" stroke="#b8912a" strokeWidth="2.4" />
+      <circle cx="72" cy="61" r="10.5" fill="rgba(255,255,255,.14)" stroke="#b8912a" strokeWidth="2.4" />
+      <path d="M58.5 59q1.5-2 3 0M37.5 58l-5-3M82.5 58l5-3" fill="none" stroke="#b8912a" strokeWidth="2.4" strokeLinecap="round" />
+      {/* nose, cheeks, mouth, chin mole */}
+      <path d="M60 64q3 6 0 9" fill="none" stroke="#d89a63" strokeWidth="2.2" strokeLinecap="round" />
+      <ellipse cx="42" cy="74" rx="5.5" ry="3.4" fill="#f0a08a" opacity=".65" />
+      <ellipse cx="78" cy="74" rx="5.5" ry="3.4" fill="#f0a08a" opacity=".65" />
+      <path d={mouth} fill={mood === 'happy' || mood === 'celebrate' ? '#a04a3a' : 'none'} stroke="#a04a3a" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="70" cy="86" r="1.6" fill="#7a5a3a" />
+      {/* raised hand when celebrating */}
+      {mood === 'celebrate' && (<>
+        <path d="M92 96q10-8 12-20" fill="none" stroke="#0a1f44" strokeWidth="9" strokeLinecap="round" />
+        <circle cx="105" cy="72" r="6" fill="#f2c79b" />
+      </>)}
+      {mood === 'think' && <circle cx="86" cy="88" r="6.5" fill="#f2c79b" stroke="#d89a63" strokeWidth="1.5" />}
+    </svg>);
+}
