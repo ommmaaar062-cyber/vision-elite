@@ -1,14 +1,15 @@
 {
   "name": "vision-elite",
   "private": true,
-  "version": "1.3.0",
+  "version": "1.3.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate.mjs",
-    "test:features": "node scripts/test-features.mjs"
+    "test:features": "node scripts/test-features.mjs",
+    "audit:distractors": "node scripts/audit-distractors.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

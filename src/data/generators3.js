@@ -731,11 +731,16 @@ export function extraQuestions3() {
     const SYN = [['كبير','ضخم'],['صغير','ضئيل'],['سريع','عاجل'],['جميل','حسن'],['قوي','شديد'],['ضعيف','واهن'],['غني','ثري'],['فقير','معدم'],['ذكي','فطن'],['شجاع','مقدام'],['سعيد','مسرور'],['حزين','كئيب'],['قريب','دانٍ'],['بعيد','ناءٍ'],['سهل','يسير'],['صعب','عسير'],['نظيف','طاهر'],['قديم','عتيق'],['جديد','حديث'],['واسع','فسيح']];
     const ANT = [['كبير','صغير'],['طويل','قصير'],['سريع','بطيء'],['قوي','ضعيف'],['غني','فقير'],['سعيد','حزين'],['قريب','بعيد'],['سهل','صعب'],['نظيف','متسخ'],['قديم','جديد'],['واسع','ضيق'],['حار','بارد'],['ليل','نهار'],['فوق','تحت'],['يمين','يسار'],['أمام','خلف'],['بداية','نهاية'],['حي','ميت'],['نور','ظلام'],['صدق','كذب']];
     const emitS = F('languages', 'مفردات ومعانٍ', ['معاجم اللغة العربية — المترادفات والأضداد', 'Dictionnaires arabes — synonymes et antonymes', 'Arabic dictionaries — synonyms and antonyms'], 1);
-    const synPool = SYN.map((p) => p[1]); const antPool = [...new Set(ANT.flat())];
+    const synPool = SYN.map((p) => p[1]);
+    // v1.3.1: antonym distractors of the same word type (adjectives with
+    // adjectives, time/direction nouns with their own kind).
+    const ANT_NOUNS = new Set(['ليل', 'نهار', 'فوق', 'تحت', 'يمين', 'يسار', 'أمام', 'خلف', 'بداية', 'نهاية', 'حي', 'ميت', 'نور', 'ظلام', 'صدق', 'كذب']);
+    const antAll = [...new Set(ANT.flat())];
+    const antPoolFor = (ans) => antAll.filter((x) => ANT_NOUNS.has(x) === ANT_NOUNS.has(ans));
     for (const [w, s] of SYN) emitS(3, s, s, [`ما مرادف كلمة «${w}»؟`, `Synonyme arabe de « ${w} » ?`, `Arabic synonym of «${w}»?`], { pool: synPool });
     for (const [w, a] of ANT) {
-      emitS(3, a, a, [`ما ضد كلمة «${w}»؟`, `Antonyme arabe de « ${w} » ?`, `Arabic antonym of «${w}»?`], { pool: antPool });
-      emitS(3, w, w, [`ما ضد كلمة «${a}»؟`, `Antonyme arabe de « ${a} » ?`, `Arabic antonym of «${a}»?`], { pool: antPool });
+      emitS(3, a, a, [`ما ضد كلمة «${w}»؟`, `Antonyme arabe de « ${w} » ?`, `Arabic antonym of «${w}»?`], { pool: antPoolFor(a) });
+      emitS(3, w, w, [`ما ضد كلمة «${a}»؟`, `Antonyme arabe de « ${a} » ?`, `Arabic antonym of «${a}»?`], { pool: antPoolFor(w) });
     }
     // world languages numeric
     const emitL = F('languages', 'لغات العالم', SRC_LANG, 4);

@@ -161,7 +161,11 @@ export default function App() {
     return p[seedFromStr(new Date().toISOString().slice(0, 10)) % p.length]; }, [bank, lang]);
 
   function startQuiz(cfg) {
-    const questions = cfg.questions || pickQuestions(bank, { count: cfg.count || 10, lang, category: cfg.category, diffRange: cfg.diffRange, seed: cfg.seed });
+    // Omar's rule: a stage is ALWAYS exactly 10 questions (pass 8/10),
+    // whatever entry point started it. Other modes keep their own sizes.
+    const count = cfg.mode === 'stage' ? 10 : (cfg.count || 10);
+    const questions = (cfg.questions || pickQuestions(bank, { count, lang, category: cfg.category, diffRange: cfg.diffRange, seed: cfg.seed }))
+      .slice(0, cfg.mode === 'stage' ? 10 : undefined);
     if (!questions.length) { say('لا توجد أسئلة كافية'); return; }
     setQuiz({ ...cfg, questions, idx: 0, answers: [], picked: null, startedAt: Date.now(), timeLeft: cfg.timerPerQ || null, finished: false, lifelines: freshLifelines(), lifelineUsed: [], removed: [], hintShown: false });
     setView('quiz');
@@ -259,7 +263,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-13') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-131') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -285,8 +289,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.3:</b> {T('whatsNew13')}</span>
-      <button className="btn small gold" onClick={() => { localStorage.setItem('ve-whatsnew-13', '1'); setShowNew(false); }}>✓</button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.3.1:</b> {T('whatsNew131')}</span>
+      <button className="btn small gold" onClick={() => { localStorage.setItem('ve-whatsnew-131', '1'); setShowNew(false); }}>✓</button></section>}
     <section className="grid2">
       <div className="card streak-card">
         <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>

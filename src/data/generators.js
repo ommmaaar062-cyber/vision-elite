@@ -31,14 +31,16 @@ function countryQuestions() {
   };
   for (const lang of ['ar', 'fr', 'en']) {
     const i = L[lang]; const t = T[lang];
-    const caps = COUNTRIES.map((c) => c[3 + i]); const names = COUNTRIES.map((c) => c[i]);
-    const conts = Object.values(CONTINENTS).map((c) => c[i]); const curs = COUNTRIES.map((c) => c[7]);
+    const conts = Object.values(CONTINENTS).map((c) => c[i]);
+    // v1.3.1: plausible distractors — capitals/countries/currencies from the
+    // same continent (Tokyo vs Beijing/Seoul/Bangkok, not vs Lima).
+    const sameCont = (c, col) => COUNTRIES.filter((x) => x[6] === c[6]).map((x) => x[col]);
     COUNTRIES.forEach((c, idx) => {
       const base = `gen-geo-${lang}-${idx}`;
-      out.push(makeQ(rand, { id: `${base}-cap`, text: t.cap(c[i]), correct: c[3 + i], pool: caps, explanation: t.eCap(c[3 + i], c[i]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: 2, source: t.src, lang }));
-      out.push(makeQ(rand, { id: `${base}-rev`, text: t.rev(c[3 + i]), correct: c[i], pool: names, explanation: t.eCap(c[3 + i], c[i]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: 3, source: t.src, lang }));
+      out.push(makeQ(rand, { id: `${base}-cap`, text: t.cap(c[i]), correct: c[3 + i], pool: sameCont(c, 3 + i), explanation: t.eCap(c[3 + i], c[i]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: 2, source: t.src, lang }));
+      out.push(makeQ(rand, { id: `${base}-rev`, text: t.rev(c[3 + i]), correct: c[i], pool: sameCont(c, i), explanation: t.eCap(c[3 + i], c[i]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: 3, source: t.src, lang }));
       out.push(makeQ(rand, { id: `${base}-cont`, text: t.cont(c[i]), correct: CONTINENTS[c[6]][i], pool: conts, explanation: t.eCont(c[i], CONTINENTS[c[6]][i]), category: 'geography', subcategory: 'القارات', difficulty: 2, source: t.src, lang }));
-      if (t.cur) out.push(makeQ(rand, { id: `${base}-cur`, text: t.cur(c[i]), correct: c[7], pool: curs, explanation: t.eCur(c[i], c[7]), category: 'geography', subcategory: 'الجغرافيا الاقتصادية', difficulty: 4, source: 'صندوق النقد الدولي — عملات الدول الأعضاء', lang }));
+      if (t.cur) out.push(makeQ(rand, { id: `${base}-cur`, text: t.cur(c[i]), correct: c[7], pool: sameCont(c, 7), explanation: t.eCur(c[i], c[7]), category: 'geography', subcategory: 'الجغرافيا الاقتصادية', difficulty: 4, source: 'صندوق النقد الدولي — عملات الدول الأعضاء', lang }));
     });
   }
   return out.filter(Boolean);

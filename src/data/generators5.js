@@ -59,6 +59,20 @@ export class Bank5 {
   }
 }
 
+// v1.3.1 same-field distractor pools. Vocabulary datasets are ordered in
+// semantic blocks of 5 (family, body, home, nature, animals, food...);
+// synonym/antonym/plural/glossary lists are ordered by type/theme, so a
+// window around the entry stays in the same field. Never pool globally:
+// «heart» must be distracted by eye/hand/head, not village/day/sugar.
+export const blockPool = (list, idx, col, size = 5) =>
+  list.slice(Math.floor(idx / size) * size, Math.floor(idx / size) * size + size).map((x) => x[col]);
+export const windowPool = (list, idx, col, r = 15) =>
+  list.slice(Math.max(0, idx - r), idx + r + 1).map((x) => x[col]);
+export const sameGroupPool = (list, pred, col, fallback) => {
+  const same = list.filter(pred).map((x) => x[col]);
+  return new Set(same).size >= 4 ? same : fallback;
+};
+
 export const diffFor = (idx, total, base, spread = 3) =>
   Math.min(10, Math.max(1, base + Math.floor((idx / Math.max(1, total)) * spread)));
 
@@ -67,15 +81,22 @@ export function pairMatch(bank, entries, { text, category, subcategory, source, 
   let made = 0;
   for (let round = 0; round < perEntry; round++) {
     for (const e of shuffle(entries, bank.rand)) {
-      const wrongBs = shuffle(bs.filter((x) => x !== e.b), bank.rand).slice(0, 3);
-      if (wrongBs.length < 3) continue;
-      const others = shuffle(entries.filter((x) => x.a !== e.a), bank.rand).slice(0, 3);
-      if (others.length < 3) continue;
-      const options = [`${e.a} — ${e.b}`, ...others.map((o, i) => `${o.a} — ${wrongBs[i]}`)];
-      if (new Set(options).size !== 4) continue;
-      // A mismatched pair must not accidentally be a true pair.
+      // v1.3.1: plausible distractors — mismatched pairs come from the same
+      // semantic group as the correct pair when the group is big enough.
+      const sameGroup = e.group !== undefined ? entries.filter((x) => x.group === e.group) : [];
+      const scoped = sameGroup.length >= 4 ? sameGroup : entries;
       const truePairs = new Set(entries.map((x) => `${x.a} — ${x.b}`));
-      if (options.slice(1).some((o) => truePairs.has(o))) continue;
+      let options = null;
+      for (let attempt = 0; attempt < 8 && !options; attempt++) {
+        const wrongBs = shuffle([...new Set(scoped.map((x) => x.b).filter((x) => x !== e.b))], bank.rand).slice(0, 3);
+        if (wrongBs.length < 3) break;
+        const others = shuffle(scoped.filter((x) => x.a !== e.a), bank.rand).slice(0, 3);
+        if (others.length < 3) break;
+        const opts = [`${e.a} — ${e.b}`, ...others.map((o, i) => `${o.a} — ${wrongBs[i]}`)];
+        // A mismatched pair must not accidentally be a true pair.
+        if (new Set(opts).size === 4 && !opts.slice(1).some((o) => truePairs.has(o))) options = opts;
+      }
+      if (!options) continue;
       if (bank.addOptions({ text, options, correctIdx: 0, category, subcategory, source, lang,
         difficulty: difficulty + (round >= 4 ? 1 : 0),
         explanation: explain(e), entryKey: e.key })) made++;
@@ -150,31 +171,31 @@ function geoFamilies(b) {
   C.forEach((c, i) => {
     const [name, cap, cont, cur, lang, region] = c; const key = 'country:' + name;
     const d = diffFor(i, C.length, 2, 3);
-    b.add({ text: `ما عاصمة دولة ${name}؟`, correct: cap, pool: caps, category: 'geography', subcategory: 'الدول والعواصم', difficulty: d, source: SRC.geo, entryKey: key,
+    b.add({ text: `ما عاصمة دولة ${name}؟`, correct: cap, pool: C.filter((x) => x[2] === cont).map((x) => x[1]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: d, source: SRC.geo, entryKey: key,
       explanation: `عاصمة ${name} هي ${cap}، وتقع في قارة ${cont}.` });
-    b.add({ text: `مدينة ${cap} هي عاصمة أي دولة؟`, correct: name, pool: names, category: 'geography', subcategory: 'الدول والعواصم', difficulty: d + 1, source: SRC.geo, entryKey: key,
+    b.add({ text: `مدينة ${cap} هي عاصمة أي دولة؟`, correct: name, pool: C.filter((x) => x[2] === cont).map((x) => x[0]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: d + 1, source: SRC.geo, entryKey: key,
       explanation: `${cap} هي عاصمة ${name}.` });
     b.add({ text: `في أي قارة تقع دولة ${name}؟`, correct: cont, pool: conts, category: 'geography', subcategory: 'القارات', difficulty: Math.max(1, d - 1), source: SRC.geo, entryKey: key,
       explanation: `تقع ${name} في قارة ${cont}، في منطقة ${region}.` });
-    b.add({ text: `ما عملة دولة ${name}؟`, correct: cur, pool: curs, category: 'geography', subcategory: 'الجغرافيا الاقتصادية', difficulty: d + 2, source: SRC.currency, entryKey: key,
+    b.add({ text: `ما عملة دولة ${name}؟`, correct: cur, pool: C.filter((x) => x[2] === cont).map((x) => x[3]), category: 'geography', subcategory: 'الجغرافيا الاقتصادية', difficulty: d + 2, source: SRC.currency, entryKey: key,
       explanation: `عملة ${name} هي ${cur}.` });
     b.add({ text: `ما اللغة الرسمية أو الرئيسية في دولة ${name}؟`, correct: lang, pool: langs, category: 'geography', subcategory: 'الجغرافيا السياسية', difficulty: d + 2, source: SRC.geo, entryKey: key,
       explanation: `اللغة الرسمية أو الرئيسية في ${name} هي ${lang}.` });
     b.add({ text: `إلى أي منطقة جغرافية تنتمي دولة ${name}؟`, correct: region, pool: regions, category: 'geography', subcategory: 'القارات', difficulty: d + 3, source: SRC.geo, entryKey: key,
       explanation: `تنتمي ${name} إلى منطقة ${region} في قارة ${cont}.` });
-    b.add({ text: `دولة عاصمتها ${cap} وعملتها ${cur}، ما هي؟`, correct: name, pool: names, category: 'geography', subcategory: 'الدول والعواصم', difficulty: d + 4, source: SRC.geo, entryKey: key,
+    b.add({ text: `دولة عاصمتها ${cap} وعملتها ${cur}، ما هي؟`, correct: name, pool: C.filter((x) => x[2] === cont).map((x) => x[0]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: d + 4, source: SRC.geo, entryKey: key,
       explanation: `الدولة هي ${name}: عاصمتها ${cap} وعملتها ${cur}.` });
   });
-  pairMatch(b, C.map((c) => ({ a: c[0], b: c[1], key: 'country:' + c[0] })),
+  pairMatch(b, C.map((c) => ({ a: c[0], b: c[1], group: c[2], key: 'country:' + c[0] })),
     { text: 'أي زوج (دولة — عاصمة) صحيح؟', category: 'geography', subcategory: 'الدول والعواصم', source: SRC.geo, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: ${e.a} — عاصمتها ${e.b}.` });
-  pairMatch(b, C.map((c) => ({ a: c[0], b: c[3], key: 'country:' + c[0] })),
+  pairMatch(b, C.map((c) => ({ a: c[0], b: c[3], group: c[2], key: 'country:' + c[0] })),
     { text: 'أي زوج (دولة — عملة) صحيح؟', category: 'geography', subcategory: 'الجغرافيا الاقتصادية', source: SRC.currency, difficulty: 6, perEntry: 4,
       explain: (e) => `الزوج الصحيح: ${e.a} — عملتها ${e.b}.` });
   groupQuestions(b, C.map((c) => ({ name: c[0], group: c[2], key: 'country:' + c[0] })),
     { textOdd: (g, ns) => `أي دولة من التالية لا تقع في قارة ${g}: ${joinNames(ns)}؟`,
       textBelongs: (g, ns) => `أي دولة من التالية تقع في قارة ${g}: ${joinNames(ns)}؟`,
-      category: 'geography', subcategory: 'القارات', source: SRC.geo, perGroup: 220,
+      category: 'geography', subcategory: 'القارات', source: SRC.geo, perGroup: 260,
       explainOdd: (g, odd) => `${odd.name} لا تقع في قارة ${g}، بينما الدول الأخرى تقع فيها.`,
       explainBelongs: (g, one) => `${one.name} هي الدولة التي تقع في قارة ${g} من بين الخيارات.` });
   groupQuestions(b, C.map((c) => ({ name: c[0], group: c[4], key: 'country:' + c[0] })),
@@ -193,10 +214,10 @@ function geoFamilies(b) {
       explanation: `«${name}» هو ${type} يقع في قارة ${cont}.` });
     b.add({ text: `في أي قارة يقع «${name}»؟`, correct: cont, pool: conts, category: 'geography', subcategory: 'القارات', difficulty: d, source: SRC.geoFeat, entryKey: key,
       explanation: `يقع «${name}» (${type}) في قارة ${cont}.` });
-    if (country && country !== '—') b.add({ text: `«${name}» (${type}) يرتبط أساساً بأي دولة؟`, correct: country, pool: names, category: 'geography', subcategory: subForType(type), difficulty: d + 2, source: SRC.geoFeat, entryKey: key,
+    if (country && country !== '—') b.add({ text: `«${name}» (${type}) يرتبط أساساً بأي دولة؟`, correct: country, pool: COUNTRIES2.filter((x) => x[2] === cont).map((x) => x[0]), category: 'geography', subcategory: subForType(type), difficulty: d + 2, source: SRC.geoFeat, entryKey: key,
       explanation: `يرتبط «${name}» أساساً بدولة ${country} في قارة ${cont}.` });
   });
-  pairMatch(b, F.map((f) => ({ a: f[0], b: f[1], key: 'geofeat:' + f[0] })),
+  pairMatch(b, F.map((f) => ({ a: f[0], b: f[1], group: f[1], key: 'geofeat:' + f[0] })),
     { text: 'أي زوج (معلم طبيعي — نوعه) صحيح؟', category: 'geography', subcategory: 'الجبال والأنهار', source: SRC.geoFeat, difficulty: 5, perEntry: 5,
       explain: (e) => `الزوج الصحيح: «${e.a}» هو ${e.b}.` });
   groupQuestions(b, F.map((f) => ({ name: f[0], group: f[1], key: 'geofeat:' + f[0] })),
@@ -217,7 +238,7 @@ function geoFamilies(b) {
     b.add({ text: `ما نوع معلم «${name}»؟`, correct: type, pool: lmTypes, category: 'geography', subcategory: 'المعالم السياحية', difficulty: d + 1, source: SRC.landmark, entryKey: key,
       explanation: `«${name}» هو ${type} في ${city}، ${country}.` });
   });
-  pairMatch(b, LM.map((l) => ({ a: l[0], b: l[2], key: 'landmark:' + l[0] })),
+  pairMatch(b, LM.map((l) => ({ a: l[0], b: l[2], group: l[3], key: 'landmark:' + l[0] })),
     { text: 'أي زوج (معلم شهير — دولة) صحيح؟', category: 'geography', subcategory: 'المعالم السياحية', source: SRC.landmark, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: «${e.a}» يوجد في ${e.b}.` });
   groupQuestions(b, LM.map((l) => ({ name: l[0], group: l[3], key: 'landmark:' + l[0] })),
@@ -230,12 +251,12 @@ function geoFamilies(b) {
   const CT = CITIES;
   CT.forEach((c, i) => {
     const [city, country, cont] = c; const key = 'city:' + city; const d = diffFor(i, CT.length, 3, 3);
-    b.add({ text: `مدينة ${city} تقع في أي دولة؟`, correct: country, pool: names, category: 'geography', subcategory: 'الدول والعواصم', difficulty: d, source: SRC.city, entryKey: key,
+    b.add({ text: `مدينة ${city} تقع في أي دولة؟`, correct: country, pool: COUNTRIES2.filter((x) => x[2] === cont).map((x) => x[0]), category: 'geography', subcategory: 'الدول والعواصم', difficulty: d, source: SRC.city, entryKey: key,
       explanation: `تقع مدينة ${city} في دولة ${country} بقارة ${cont}.` });
     b.add({ text: `في أي قارة تقع مدينة ${city}؟`, correct: cont, pool: conts, category: 'geography', subcategory: 'القارات', difficulty: d, source: SRC.city, entryKey: key,
       explanation: `تقع ${city} (${country}) في قارة ${cont}.` });
   });
-  pairMatch(b, CT.map((c) => ({ a: c[0], b: c[1], key: 'city:' + c[0] })),
+  pairMatch(b, CT.map((c) => ({ a: c[0], b: c[1], group: c[2], key: 'city:' + c[0] })),
     { text: 'أي زوج (مدينة — دولة) صحيح؟', category: 'geography', subcategory: 'الدول والعواصم', source: SRC.city, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: مدينة ${e.a} تقع في ${e.b}.` });
 }
@@ -257,13 +278,13 @@ function lifeFamilies(b) {
       category: 'sciences', subcategory: 'البيولوجيا', difficulty: d + 4, source: SRC.animal, entryKey: key,
       explanation: `الحيوان هو ${name}: من ${cls}، ${diet}، يعيش غالباً في ${habitat}.` });
   });
-  pairMatch(b, A.map((a) => ({ a: a[0], b: a[1], key: 'animal:' + a[0] })),
+  pairMatch(b, A.map((a) => ({ a: a[0], b: a[1], group: a[1], key: 'animal:' + a[0] })),
     { text: 'أي زوج (حيوان — صنفه) صحيح؟', category: 'sciences', subcategory: 'البيولوجيا', source: SRC.animal, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: ${e.a} من ${e.b}.` });
   groupQuestions(b, A.map((a) => ({ name: a[0], group: a[1], key: 'animal:' + a[0] })),
     { textOdd: (g, ns) => `أي حيوان من التالية ليس من ${g}: ${joinNames(ns)}؟`,
       textBelongs: (g, ns) => `أي حيوان من التالية هو من ${g}: ${joinNames(ns)}؟`,
-      category: 'sciences', subcategory: 'البيولوجيا', source: SRC.animal, perGroup: 120,
+      category: 'sciences', subcategory: 'البيولوجيا', source: SRC.animal, perGroup: 140,
       explainOdd: (g, odd) => `${odd.name} ليس من ${g}، بينما الحيوانات الأخرى منها.`,
       explainBelongs: (g, one) => `${one.name} هو الحيوان الذي ينتمي إلى ${g} من بين الخيارات.` });
   groupQuestions(b, A.map((a) => ({ name: a[0], group: a[2], key: 'animal:' + a[0] })),
@@ -282,7 +303,7 @@ function lifeFamilies(b) {
     b.add({ text: `ما الجزء الذي يؤكل أو يستعمل غالباً من نبات «${name}»؟`, correct: part, pool: pParts, category: 'sciences', subcategory: 'علوم الطبيعة', difficulty: d + 1, source: SRC.plant, entryKey: key,
       explanation: `الجزء المستعمل غالباً من «${name}» هو ${part}.` });
   });
-  pairMatch(b, P.map((p) => ({ a: p[0], b: p[1], key: 'plant:' + p[0] })),
+  pairMatch(b, P.map((p) => ({ a: p[0], b: p[1], group: p[1], key: 'plant:' + p[0] })),
     { text: 'أي زوج (نبات — نوعه) صحيح؟', category: 'sciences', subcategory: 'علوم الطبيعة', source: SRC.plant, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: «${e.a}» من ${e.b}.` });
   groupQuestions(b, P.map((p) => ({ name: p[0], group: p[1], key: 'plant:' + p[0] })),
@@ -298,12 +319,12 @@ function lifeFamilies(b) {
     const [organ, system, fn] = x; const key = 'body:' + organ; const d = diffFor(i, BD.length, 3, 3);
     b.add({ text: `إلى أي جهاز في جسم الإنسان ينتمي ${organ}؟`, correct: system, pool: systems, category: 'health', subcategory: 'جسم الإنسان', difficulty: d, source: SRC.body, entryKey: key,
       explanation: `ينتمي ${organ} إلى ${system}، ووظيفته ${fn}.` });
-    b.add({ text: `ما وظيفة ${organ} في جسم الإنسان؟`, correct: fn, pool: BD.map((y) => y[2]), category: 'health', subcategory: 'جسم الإنسان', difficulty: d + 2, source: SRC.body, entryKey: key,
+    b.add({ text: `ما وظيفة ${organ} في جسم الإنسان؟`, correct: fn, pool: sameGroupPool(BD, (y) => y[1] === system, 2, BD.map((y) => y[2])), category: 'health', subcategory: 'جسم الإنسان', difficulty: d + 2, source: SRC.body, entryKey: key,
       explanation: `وظيفة ${organ} هي ${fn}، وهو من ${system}.` });
-    b.add({ text: `عضو في جسم الإنسان وظيفته ${fn}، ما هو؟`, correct: organ, pool: BD.map((y) => y[0]), category: 'health', subcategory: 'جسم الإنسان', difficulty: d + 3, source: SRC.body, entryKey: key,
+    b.add({ text: `عضو في جسم الإنسان وظيفته ${fn}، ما هو؟`, correct: organ, pool: sameGroupPool(BD, (y) => y[1] === system, 0, BD.map((y) => y[0])), category: 'health', subcategory: 'جسم الإنسان', difficulty: d + 3, source: SRC.body, entryKey: key,
       explanation: `العضو هو ${organ}، من ${system}.` });
   });
-  pairMatch(b, BD.map((x) => ({ a: x[0], b: x[1], key: 'body:' + x[0] })),
+  pairMatch(b, BD.map((x) => ({ a: x[0], b: x[1], group: x[1], key: 'body:' + x[0] })),
     { text: 'أي زوج (عضو — جهاز الجسم) صحيح؟', category: 'health', subcategory: 'جسم الإنسان', source: SRC.body, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: ${e.a} ينتمي إلى ${e.b}.` });
   groupQuestions(b, BD.map((x) => ({ name: x[0], group: x[1], key: 'body:' + x[0] })),
@@ -320,10 +341,10 @@ function lifeFamilies(b) {
     const [name, type, feature] = s; const key = 'space:' + name; const d = diffFor(i, SP.length, 3, 3);
     b.add({ text: `ما نوع الجرم السماوي «${name}»؟`, correct: type, pool: spTypes, category: 'space', subcategory: subSpace(type), difficulty: d, source: SRC.space, entryKey: key,
       explanation: `«${name}» هو ${type}، ويتميز بأنه ${feature}.` });
-    b.add({ text: `جرم سماوي يتميز بأنه ${feature}، ما هو؟`, correct: name, pool: SP.map((x) => x[0]), category: 'space', subcategory: subSpace(type), difficulty: d + 3, source: SRC.space, entryKey: key,
+    b.add({ text: `جرم سماوي يتميز بأنه ${feature}، ما هو؟`, correct: name, pool: sameGroupPool(SP, (x) => x[1] === type, 0, SP.map((x) => x[0])), category: 'space', subcategory: subSpace(type), difficulty: d + 3, source: SRC.space, entryKey: key,
       explanation: `الجرم هو «${name}» (${type}): ${feature}.` });
   });
-  pairMatch(b, SP.map((s) => ({ a: s[0], b: s[1], key: 'space:' + s[0] })),
+  pairMatch(b, SP.map((s) => ({ a: s[0], b: s[1], group: s[1], key: 'space:' + s[0] })),
     { text: 'أي زوج (جرم سماوي — نوعه) صحيح؟', category: 'space', subcategory: 'النجوم والمجرات', source: SRC.space, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: «${e.a}» هو ${e.b}.` });
   groupQuestions(b, SP.map((s) => ({ name: s[0], group: s[1], key: 'space:' + s[0] })),
@@ -348,7 +369,7 @@ function lifeFamilies(b) {
     b.add({ text: `ما الأداة أو المعدات الأساسية في رياضة ${name}؟`, correct: equip, pool: ST.map((x) => x[3]), category: 'sport', subcategory: subSport(name, kind), difficulty: d + 2, source: SRC.sport, entryKey: key,
       explanation: `الأداة الأساسية في رياضة ${name} هي ${equip}.` });
   });
-  pairMatch(b, ST.map((s) => ({ a: s[0], b: s[1], key: 'sport:' + s[0] })),
+  pairMatch(b, ST.map((s) => ({ a: s[0], b: s[1], group: s[1], key: 'sport:' + s[0] })),
     { text: 'أي زوج (رياضة — نوعها) صحيح؟', category: 'sport', subcategory: 'تاريخ الرياضة', source: SRC.sport, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: رياضة ${e.a} هي ${e.b}.` });
   groupQuestions(b, ST.map((s) => ({ name: s[0], group: s[1], key: 'sport:' + s[0] })),
@@ -368,7 +389,7 @@ function lifeFamilies(b) {
     b.add({ text: `ما المكون الأساسي في طبق «${name}»؟`, correct: ingredient, pool: ingredients, category: 'culture', subcategory: 'المعرفة اليومية', difficulty: d + 1, source: SRC.dish, entryKey: key,
       explanation: `المكون الأساسي في طبق «${name}» (${country}) هو ${ingredient}.` });
   });
-  pairMatch(b, D.map((x) => ({ a: x[0], b: x[1], key: 'dish:' + x[0] })),
+  pairMatch(b, D.map((x) => ({ a: x[0], b: x[1], group: x[2], key: 'dish:' + x[0] })),
     { text: 'أي زوج (طبق شهير — دولة أصله) صحيح؟', category: 'culture', subcategory: 'المعرفة اليومية', source: SRC.dish, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: طبق «${e.a}» يعود أصله إلى ${e.b}.` });
   groupQuestions(b, D.map((x) => ({ name: x[0], group: x[2], key: 'dish:' + x[0] })),
@@ -403,7 +424,7 @@ function sciFamilies(b) {
     b.add({ text: `What is the chemical symbol of ${en}?`, correct: sym, pool: E.map((x) => x[0]), category: 'sciences', subcategory: 'الكيمياء', difficulty: d, source: SRC.element, lang: 'en', entryKey: key,
       explanation: `The chemical symbol of ${en} is ${sym}.` });
   });
-  pairMatch(b, E.map((e) => ({ a: e[1], b: e[0], key: 'element:' + e[0] })),
+  pairMatch(b, E.map((e) => ({ a: e[1], b: e[0], group: e[4], key: 'element:' + e[0] })),
     { text: 'أي زوج (عنصر كيميائي — رمزه) صحيح؟', category: 'sciences', subcategory: 'الكيمياء', source: SRC.element, difficulty: 5, perEntry: 5,
       explain: (e) => `الزوج الصحيح: عنصر ${e.a} رمزه ${e.b}.` });
   groupQuestions(b, E.map((e) => ({ name: e[1], group: e[4], key: 'element:' + e[0] })),
@@ -425,7 +446,7 @@ function sciFamilies(b) {
     b.add({ text: `لغة ${name} هي لغة رئيسية في أي دولة من هذه الدول؟`, correct: country, pool: COUNTRIES2.map((c) => c[0]), category: 'languages', subcategory: 'لغات العالم', difficulty: d + 1, source: SRC.language, entryKey: key,
       explanation: `لغة ${name} لغة رئيسية في ${country}.` });
   });
-  pairMatch(b, L.map((x) => ({ a: x[0], b: x[1], key: 'language:' + x[0] })),
+  pairMatch(b, L.map((x) => ({ a: x[0], b: x[1], group: x[1], key: 'language:' + x[0] })),
     { text: 'أي زوج (لغة — عائلتها اللغوية) صحيح؟', category: 'languages', subcategory: 'عائلات اللغات', source: SRC.language, difficulty: 6, perEntry: 5,
       explain: (e) => `الزوج الصحيح: لغة ${e.a} تنتمي إلى العائلة ${e.b}.` });
   groupQuestions(b, L.map((x) => ({ name: x[0], group: x[1], key: 'language:' + x[0] })),
@@ -451,7 +472,7 @@ function sciFamilies(b) {
     b.add({ text: `ولاية ${name} الجزائرية هي ولاية ساحلية أم داخلية أم صحراوية؟`, correct: zone, pool: zones, category: 'algeria', subcategory: 'الولايات الجزائرية', difficulty: d, source: SRC.wilaya, entryKey: key,
       explanation: `ولاية ${name} ولاية ${zone} في منطقة ${region}.` });
   });
-  pairMatch(b, W.map((w) => ({ a: w[0], b: w[1], key: 'wilaya:' + w[0] })),
+  pairMatch(b, W.map((w) => ({ a: w[0], b: w[1], group: w[1], key: 'wilaya:' + w[0] })),
     { text: 'أي زوج (ولاية جزائرية — منطقتها) صحيح؟', category: 'algeria', subcategory: 'الولايات الجزائرية', source: SRC.wilaya, difficulty: 6, perEntry: 6,
       explain: (e) => `الزوج الصحيح: ولاية ${e.a} تنتمي إلى منطقة ${e.b}.` });
   groupQuestions(b, W.map((w) => ({ name: w[0], group: w[2], key: 'wilaya:' + w[0] })),
@@ -481,12 +502,12 @@ function sciFamilies(b) {
   const fields = [...new Set(INV.map((x) => x[2]))];
   INV.forEach((x, i) => {
     const [inv, inventor, field] = x; const key = 'techinv:' + inv; const d = diffFor(i, INV.length, 5, 3);
-    b.add({ text: `من هو مخترع أو رائد «${inv}»؟`, correct: inventor, pool: INV.map((y) => y[1]), category: 'technology', subcategory: 'التكنولوجيا الحديثة', difficulty: d, source: SRC.invention, entryKey: key,
+    b.add({ text: `من هو مخترع أو رائد «${inv}»؟`, correct: inventor, pool: sameGroupPool(INV, (y) => y[2] === field, 1, INV.map((y) => y[1])), category: 'technology', subcategory: 'التكنولوجيا الحديثة', difficulty: d, source: SRC.invention, entryKey: key,
       explanation: `يرتبط «${inv}» باسم ${inventor} في مجال ${field}.` });
     b.add({ text: `إلى أي مجال ينتمي اختراع «${inv}»؟`, correct: field, pool: fields, category: 'technology', subcategory: 'التكنولوجيا الحديثة', difficulty: d - 1, source: SRC.invention, entryKey: key,
       explanation: `ينتمي «${inv}» إلى مجال ${field}.` });
   });
-  pairMatch(b, INV.map((x) => ({ a: x[0], b: x[1], key: 'techinv:' + x[0] })),
+  pairMatch(b, INV.map((x) => ({ a: x[0], b: x[1], group: x[2], key: 'techinv:' + x[0] })),
     { text: 'أي زوج (اختراع — مخترعه أو رائده) صحيح؟', category: 'culture', subcategory: 'الاختراعات', source: SRC.invention, difficulty: 6, perEntry: 5,
       explain: (e) => `الزوج الصحيح: «${e.a}» يرتبط باسم ${e.b}.` });
 
@@ -542,12 +563,12 @@ function peopleFamilies(b) {
     const [name, field, known] = s; const key = 'scientist:' + name; const d = diffFor(i, SC.length, 4, 3);
     b.add({ text: `العالم ${name} اشتهر في أي مجال علمي؟`, correct: field, pool: scFields, category: 'sciences', subcategory: subScientist(field), difficulty: d, source: SRC.scientist, entryKey: key,
       explanation: `اشتهر ${name} في مجال ${field}، ويُعرف بـ${known}.` });
-    b.add({ text: `بماذا اشتهر العالم ${name}؟`, correct: known, pool: SC.map((x) => x[2]), category: 'sciences', subcategory: subScientist(field), difficulty: d + 2, source: SRC.scientist, entryKey: key,
+    b.add({ text: `بماذا اشتهر العالم ${name}؟`, correct: known, pool: sameGroupPool(SC, (x) => x[1] === field, 2, SC.map((x) => x[2])), category: 'sciences', subcategory: subScientist(field), difficulty: d + 2, source: SRC.scientist, entryKey: key,
       explanation: `اشتهر ${name} بـ${known} في مجال ${field}.` });
-    b.add({ text: `عالم يُعرف بـ${known}، من هو؟`, correct: name, pool: SC.map((x) => x[0]), category: 'sciences', subcategory: subScientist(field), difficulty: d + 3, source: SRC.scientist, entryKey: key,
+    b.add({ text: `عالم يُعرف بـ${known}، من هو؟`, correct: name, pool: sameGroupPool(SC, (x) => x[1] === field, 0, SC.map((x) => x[0])), category: 'sciences', subcategory: subScientist(field), difficulty: d + 3, source: SRC.scientist, entryKey: key,
       explanation: `العالم هو ${name}، المشهور بـ${known}.` });
   });
-  pairMatch(b, SC.map((s) => ({ a: s[0], b: s[1], key: 'scientist:' + s[0] })),
+  pairMatch(b, SC.map((s) => ({ a: s[0], b: s[1], group: s[1], key: 'scientist:' + s[0] })),
     { text: 'أي زوج (عالم — مجاله) صحيح؟', category: 'sciences', subcategory: 'الاختراعات والاكتشافات', source: SRC.scientist, difficulty: 6, perEntry: 6,
       explain: (e) => `الزوج الصحيح: ${e.a} اشتهر في مجال ${e.b}.` });
   groupQuestions(b, SC.map((s) => ({ name: s[0], group: s[1], key: 'scientist:' + s[0] })),
@@ -576,14 +597,14 @@ function peopleFamilies(b) {
   const subArtist = (k) => (k.includes('موسيقى') || k.includes('أوبرا') ? 'الموسيقى' : k.includes('عمارة') ? 'التصميم' : k.includes('نحت') ? 'الرسم' : 'الشخصيات الفنية');
   AR.forEach((a, i) => {
     const [name, work, art] = a; const key = 'artist:' + name; const d = diffFor(i, AR.length, 5, 3);
-    b.add({ text: `من صاحب العمل الفني الشهير «${work}»؟`, correct: name, pool: AR.map((x) => x[0]), category: 'arts', subcategory: subArtist(art), difficulty: d, source: SRC.artist, entryKey: key,
+    b.add({ text: `من صاحب العمل الفني الشهير «${work}»؟`, correct: name, pool: sameGroupPool(AR, (x) => x[2] === art, 0, AR.map((x) => x[0])), category: 'arts', subcategory: subArtist(art), difficulty: d, source: SRC.artist, entryKey: key,
       explanation: `صاحب «${work}» هو ${name}، من أعلام ${art}.` });
     b.add({ text: `الفنان ${name} من أعلام أي فن؟`, correct: art, pool: artKinds, category: 'arts', subcategory: subArtist(art), difficulty: d - 1, source: SRC.artist, entryKey: key,
       explanation: `${name} من أعلام ${art}، ومن أعماله «${work}».` });
-    b.add({ text: `ما العمل الشهير للفنان ${name}؟`, correct: work, pool: AR.map((x) => x[1]), category: 'arts', subcategory: subArtist(art), difficulty: d + 1, source: SRC.artist, entryKey: key,
+    b.add({ text: `ما العمل الشهير للفنان ${name}؟`, correct: work, pool: sameGroupPool(AR, (x) => x[2] === art, 1, AR.map((x) => x[1])), category: 'arts', subcategory: subArtist(art), difficulty: d + 1, source: SRC.artist, entryKey: key,
       explanation: `من أشهر أعمال ${name}: «${work}».` });
   });
-  pairMatch(b, AR.map((a) => ({ a: a[1], b: a[0], key: 'artist:' + a[0] })),
+  pairMatch(b, AR.map((a) => ({ a: a[1], b: a[0], group: a[2], key: 'artist:' + a[0] })),
     { text: 'أي زوج (عمل فني — صاحبه) صحيح؟', category: 'arts', subcategory: 'الشخصيات الفنية', source: SRC.artist, difficulty: 6, perEntry: 6,
       explain: (e) => `الزوج الصحيح: «${e.a}» من أعمال ${e.b}.` });
   groupQuestions(b, AR.map((a) => ({ name: a[0], group: a[2], key: 'artist:' + a[0] })),
@@ -605,7 +626,7 @@ function peopleFamilies(b) {
     b.add({ text: `الشخصية التاريخية ${name} ترتبط أساساً بأي دولة أو إمبراطورية؟`, correct: country, pool: [...new Set(HF.map((x) => x[3]))], category: 'history', subcategory: 'الشخصيات التاريخية', difficulty: d + 1, source: SRC.history, entryKey: key,
       explanation: `يرتبط ${name} بـ${country} في ${era}.` });
   });
-  pairMatch(b, HF.map((h) => ({ a: h[0], b: h[1], key: 'histfig:' + h[0] })),
+  pairMatch(b, HF.map((h) => ({ a: h[0], b: h[1], group: h[1], key: 'histfig:' + h[0] })),
     { text: 'أي زوج (شخصية تاريخية — عصرها) صحيح؟', category: 'history', subcategory: 'الشخصيات التاريخية', source: SRC.history, difficulty: 6, perEntry: 6,
       explain: (e) => `الزوج الصحيح: ${e.a} عاش في ${e.b}.` });
   groupQuestions(b, HF.map((h) => ({ name: h[0], group: h[1], key: 'histfig:' + h[0] })),
@@ -621,10 +642,10 @@ function peopleFamilies(b) {
     const [name, sport, country] = a; const key = 'athlete:' + name; const d = diffFor(i, AT.length, 3, 3);
     b.add({ text: `الرياضي ${name} اشتهر في أي رياضة؟`, correct: sport, pool: atSports, category: 'sport', subcategory: 'الأندية والمنتخبات', difficulty: d, source: SRC.athlete, entryKey: key,
       explanation: `اشتهر ${name} في رياضة ${sport}، وهو من ${country}.` });
-    b.add({ text: `الرياضي ${name} من أي دولة؟`, correct: country, pool: countryPool, category: 'sport', subcategory: 'الأندية والمنتخبات', difficulty: d, source: SRC.athlete, entryKey: key,
+    b.add({ text: `الرياضي ${name} من أي دولة؟`, correct: country, pool: sameGroupPool(AT, (x) => x[1] === sport, 2, countryPool), category: 'sport', subcategory: 'الأندية والمنتخبات', difficulty: d, source: SRC.athlete, entryKey: key,
       explanation: `${name} رياضي من ${country} اشتهر في ${sport}.` });
   });
-  pairMatch(b, AT.map((a) => ({ a: a[0], b: a[1], key: 'athlete:' + a[0] })),
+  pairMatch(b, AT.map((a) => ({ a: a[0], b: a[1], group: a[1], key: 'athlete:' + a[0] })),
     { text: 'أي زوج (رياضي — رياضته) صحيح؟', category: 'sport', subcategory: 'تاريخ الرياضة', source: SRC.athlete, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: ${e.a} اشتهر في رياضة ${e.b}.` });
   groupQuestions(b, AT.map((a) => ({ name: a[0], group: a[1], key: 'athlete:' + a[0] })),
@@ -643,12 +664,12 @@ function peopleFamilies(b) {
   const CL = CLUBS;
   CL.forEach((c, i) => {
     const [club, city, country, sport] = c; const key = 'club:' + club; const d = diffFor(i, CL.length, 3, 3);
-    b.add({ text: `نادي ${club} يقع في أي مدينة؟`, correct: city, pool: CL.map((x) => x[1]), category: 'sport', subcategory: 'الأندية والمنتخبات', difficulty: d, source: SRC.club, entryKey: key,
+    b.add({ text: `نادي ${club} يقع في أي مدينة؟`, correct: city, pool: sameGroupPool(CL, (x) => x[2] === country, 1, CL.map((x) => x[1])), category: 'sport', subcategory: 'الأندية والمنتخبات', difficulty: d, source: SRC.club, entryKey: key,
       explanation: `يقع نادي ${club} في مدينة ${city} بدولة ${country}.` });
     b.add({ text: `نادي ${club} من أي دولة؟`, correct: country, pool: countryPool, category: 'sport', subcategory: 'الأندية والمنتخبات', difficulty: d, source: SRC.club, entryKey: key,
       explanation: `نادي ${club} من ${country}، ومقره ${city}.` });
   });
-  pairMatch(b, CL.map((c) => ({ a: c[0], b: c[1], key: 'club:' + c[0] })),
+  pairMatch(b, CL.map((c) => ({ a: c[0], b: c[1], group: c[2], key: 'club:' + c[0] })),
     { text: 'أي زوج (نادٍ — مدينته) صحيح؟', category: 'sport', subcategory: 'الأندية والمنتخبات', source: SRC.club, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: نادي ${e.a} مقره مدينة ${e.b}.` });
   groupQuestions(b, CL.map((c) => ({ name: c[0], group: c[2], key: 'club:' + c[0] })),
@@ -666,10 +687,10 @@ function peopleFamilies(b) {
       explanation: `تعمل شركة ${company} في قطاع ${sector}، وهي من ${country}.` });
     b.add({ text: `شركة ${company} من أي دولة؟`, correct: country, pool: countryPool, category: 'economics', subcategory: 'المؤسسات والشركات', difficulty: d, source: SRC.company, entryKey: key,
       explanation: `شركة ${company} من ${country} وتعمل في ${sector}.` });
-    b.add({ text: `من مؤسس شركة ${company} أو أحد مؤسسيها المشهورين؟`, correct: founder, pool: CO.map((x) => x[3]), category: 'economics', subcategory: 'ريادة الأعمال', difficulty: d + 2, source: SRC.company, entryKey: key,
+    b.add({ text: `من مؤسس شركة ${company} أو أحد مؤسسيها المشهورين؟`, correct: founder, pool: sameGroupPool(CO, (x) => x[1] === sector, 3, CO.map((x) => x[3])), category: 'economics', subcategory: 'ريادة الأعمال', difficulty: d + 2, source: SRC.company, entryKey: key,
       explanation: `يرتبط تأسيس شركة ${company} باسم ${founder}.` });
   });
-  pairMatch(b, CO.map((c) => ({ a: c[0], b: c[1], key: 'company:' + c[0] })),
+  pairMatch(b, CO.map((c) => ({ a: c[0], b: c[1], group: c[1], key: 'company:' + c[0] })),
     { text: 'أي زوج (شركة — قطاعها) صحيح؟', category: 'economics', subcategory: 'المؤسسات والشركات', source: SRC.company, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: شركة ${e.a} تعمل في قطاع ${e.b}.` });
   groupQuestions(b, CO.map((c) => ({ name: c[0], group: c[1], key: 'company:' + c[0] })),
@@ -690,14 +711,14 @@ function termsFamilies(b) {
       const [term, def, sub] = t; const key = 'term:' + cat.id + ':' + term;
       const d = diffFor(i, list.length, 5, 3);
       allTerms.push({ name: term, group: cat.names.ar, key, catId: cat.id, sub });
-      b.add({ text: `ما تعريف مصطلح «${term}» في مجال ${cat.names.ar}؟`, correct: def, pool: defs, category: cat.id, subcategory: sub, difficulty: d, source: SRC.term, entryKey: key,
+      b.add({ text: `ما تعريف مصطلح «${term}» في مجال ${cat.names.ar}؟`, correct: def, pool: windowPool(list, i, 1, 12), category: cat.id, subcategory: sub, difficulty: d, source: SRC.term, entryKey: key,
         explanation: `«${term}»: ${def}.` });
-      b.add({ text: `مصطلح في مجال ${cat.names.ar} يعني: ${def}، ما هو؟`, correct: term, pool: termNames, category: cat.id, subcategory: sub, difficulty: d + 2, source: SRC.term, entryKey: key,
+      b.add({ text: `مصطلح في مجال ${cat.names.ar} يعني: ${def}، ما هو؟`, correct: term, pool: windowPool(list, i, 0, 12), category: cat.id, subcategory: sub, difficulty: d + 2, source: SRC.term, entryKey: key,
         explanation: `المصطلح هو «${term}»: ${def}.` });
       b.add({ text: `مصطلح «${term}» ينتمي إلى أي مجال معرفي؟`, correct: cat.names.ar, pool: catNames, category: cat.id, subcategory: sub, difficulty: d + 1, source: SRC.term, entryKey: key,
         explanation: `ينتمي مصطلح «${term}» إلى مجال ${cat.names.ar}.` });
     });
-    pairMatch(b, list.map((t) => ({ a: t[0], b: t[1], key: 'term:' + cat.id + ':' + t[0] })),
+    pairMatch(b, list.map((t, ti) => ({ a: t[0], b: t[1], group: Math.floor(ti / 12), key: 'term:' + cat.id + ':' + t[0] })),
       { text: `أي زوج (مصطلح — تعريفه) صحيح في مجال ${cat.names.ar}؟`, category: cat.id, subcategory: list[0] ? list[0][2] : cat.subs[0], source: SRC.term, difficulty: 7, perEntry: 4,
         explain: (e) => `الزوج الصحيح: «${e.a}»: ${e.b}.` });
   }
@@ -725,24 +746,24 @@ function termsFamilies(b) {
     pairs.forEach((p, i) => {
       const [w, v] = p; const key = kind + ':' + w; const d = diffFor(i, pairs.length, 3, 3);
       if (kind === 'syn') {
-        b.add({ text: `ما مرادف كلمة «${w}»؟`, correct: v, pool: pairs.map((x) => x[1]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
+        b.add({ text: `ما مرادف كلمة «${w}»؟`, correct: v, pool: windowPool(pairs, i, 1), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
           explanation: `مرادف «${w}» هو «${v}».` });
-        b.add({ text: `كلمة «${v}» مرادفة لأي كلمة؟`, correct: w, pool: pairs.map((x) => x[0]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d + 1, source: SRC.vocab, entryKey: key,
+        b.add({ text: `كلمة «${v}» مرادفة لأي كلمة؟`, correct: w, pool: windowPool(pairs, i, 0), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d + 1, source: SRC.vocab, entryKey: key,
           explanation: `«${v}» مرادفة لكلمة «${w}».` });
       } else if (kind === 'ant') {
-        b.add({ text: `ما ضد كلمة «${w}»؟`, correct: v, pool: pairs.map((x) => x[1]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
+        b.add({ text: `ما ضد كلمة «${w}»؟`, correct: v, pool: windowPool(pairs, i, 1), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
           explanation: `ضد «${w}» هو «${v}».` });
-        b.add({ text: `كلمة «${v}» ضد أي كلمة؟`, correct: w, pool: pairs.map((x) => x[0]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d + 1, source: SRC.vocab, entryKey: key,
+        b.add({ text: `كلمة «${v}» ضد أي كلمة؟`, correct: w, pool: windowPool(pairs, i, 0), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d + 1, source: SRC.vocab, entryKey: key,
           explanation: `«${v}» ضد كلمة «${w}».` });
       } else if (kind === 'plural') {
-        b.add({ text: `ما جمع كلمة «${w}»؟`, correct: v, pool: pairs.map((x) => x[1]), category: 'languages', subcategory: 'القواعد العربية', difficulty: d, source: SRC.vocab, entryKey: key,
+        b.add({ text: `ما جمع كلمة «${w}»؟`, correct: v, pool: windowPool(pairs, i, 1), category: 'languages', subcategory: 'القواعد العربية', difficulty: d, source: SRC.vocab, entryKey: key,
           explanation: `جمع «${w}» هو «${v}».` });
-        b.add({ text: `ما مفرد كلمة «${v}»؟`, correct: w, pool: pairs.map((x) => x[0]), category: 'languages', subcategory: 'القواعد العربية', difficulty: d, source: SRC.vocab, entryKey: key,
+        b.add({ text: `ما مفرد كلمة «${v}»؟`, correct: w, pool: windowPool(pairs, i, 0), category: 'languages', subcategory: 'القواعد العربية', difficulty: d, source: SRC.vocab, entryKey: key,
           explanation: `مفرد «${v}» هو «${w}».` });
       }
     });
     const label = kind === 'syn' ? 'كلمة — مرادفها' : kind === 'ant' ? 'كلمة — ضدها' : 'مفرد — جمعه';
-    pairMatch(b, pairs.map((p) => ({ a: p[0], b: p[1], key: kind + ':' + p[0] })),
+    pairMatch(b, pairs.map((p, pi) => ({ a: p[0], b: p[1], group: Math.floor(pi / 15), key: kind + ':' + p[0] })),
       { text: `أي زوج (${label}) صحيح؟`, category: 'languages', subcategory: kind === 'plural' ? 'القواعد العربية' : 'مفردات ومعانٍ', source: SRC.vocab, difficulty: 5, perEntry: 6,
         explain: (e) => `الزوج الصحيح: «${e.a}» — «${e.b}».` });
   };
@@ -752,23 +773,23 @@ function termsFamilies(b) {
 
   VOCAB_EN.forEach((p, i) => {
     const [ar, en] = p; const key = 'vocaben:' + ar; const d = diffFor(i, VOCAB_EN.length, 2, 3);
-    b.add({ text: `ما معنى كلمة «${ar}» بالإنجليزية؟`, correct: en, pool: VOCAB_EN.map((x) => x[1]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
+    b.add({ text: `ما معنى كلمة «${ar}» بالإنجليزية؟`, correct: en, pool: blockPool(VOCAB_EN, i, 1), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
       explanation: `معنى «${ar}» بالإنجليزية هو ${en}.` });
-    b.add({ text: `ما معنى كلمة "${en}" بالعربية؟`, correct: ar, pool: VOCAB_EN.map((x) => x[0]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
+    b.add({ text: `ما معنى كلمة "${en}" بالعربية؟`, correct: ar, pool: blockPool(VOCAB_EN, i, 0), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
       explanation: `معنى ${en} بالعربية هو «${ar}».` });
   });
-  pairMatch(b, VOCAB_EN.map((p) => ({ a: p[0], b: p[1], key: 'vocaben:' + p[0] })),
+  pairMatch(b, VOCAB_EN.map((p, pi) => ({ a: p[0], b: p[1], group: Math.floor(pi / 5), key: 'vocaben:' + p[0] })),
     { text: 'أي زوج (كلمة عربية — معناها بالإنجليزية) صحيح؟', category: 'languages', subcategory: 'مفردات ومعانٍ', source: SRC.vocab, difficulty: 4, perEntry: 6,
       explain: (e) => `الزوج الصحيح: «${e.a}» معناها بالإنجليزية ${e.b}.` });
 
   VOCAB_FR.forEach((p, i) => {
     const [ar, fr] = p; const key = 'vocabfr:' + ar; const d = diffFor(i, VOCAB_FR.length, 3, 3);
-    b.add({ text: `ما معنى كلمة «${ar}» بالفرنسية؟`, correct: fr, pool: VOCAB_FR.map((x) => x[1]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
+    b.add({ text: `ما معنى كلمة «${ar}» بالفرنسية؟`, correct: fr, pool: blockPool(VOCAB_FR, i, 1), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
       explanation: `معنى «${ar}» بالفرنسية هو ${fr}.` });
-    b.add({ text: `ما معنى كلمة "${fr}" بالعربية؟`, correct: ar, pool: VOCAB_FR.map((x) => x[0]), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
+    b.add({ text: `ما معنى كلمة "${fr}" بالعربية؟`, correct: ar, pool: blockPool(VOCAB_FR, i, 0), category: 'languages', subcategory: 'مفردات ومعانٍ', difficulty: d, source: SRC.vocab, entryKey: key,
       explanation: `معنى ${fr} بالعربية هو «${ar}».` });
   });
-  pairMatch(b, VOCAB_FR.map((p) => ({ a: p[0], b: p[1], key: 'vocabfr:' + p[0] })),
+  pairMatch(b, VOCAB_FR.map((p, pi) => ({ a: p[0], b: p[1], group: Math.floor(pi / 5), key: 'vocabfr:' + p[0] })),
     { text: 'أي زوج (كلمة عربية — معناها بالفرنسية) صحيح؟', category: 'languages', subcategory: 'مفردات ومعانٍ', source: SRC.vocab, difficulty: 5, perEntry: 6,
       explain: (e) => `الزوج الصحيح: «${e.a}» معناها بالفرنسية ${e.b}.` });
 
@@ -781,7 +802,7 @@ function termsFamilies(b) {
     b.add({ text: `صيغة الماضي "${past}" تعود إلى أي فعل إنجليزي في صيغته الأساسية؟`, correct: base, pool: EN_IRREGULAR.map((x) => x[0]), category: 'languages', subcategory: 'لغات العالم', difficulty: d + 1, source: SRC.vocab, entryKey: key,
       explanation: `الماضي ${past} يعود إلى الفعل ${base}.` });
   });
-  pairMatch(b, EN_IRREGULAR.map((v) => ({ a: v[0], b: v[1], key: 'enverb:' + v[0] })),
+  pairMatch(b, EN_IRREGULAR.map((v, vi) => ({ a: v[0], b: v[1], group: Math.floor(vi / 15), key: 'enverb:' + v[0] })),
     { text: 'أي زوج (فعل إنجليزي — ماضيه) صحيح؟', category: 'languages', subcategory: 'لغات العالم', source: SRC.vocab, difficulty: 5, perEntry: 5,
       explain: (e) => `الزوج الصحيح: ماضي ${e.a} هو ${e.b}.` });
 }

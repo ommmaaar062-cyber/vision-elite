@@ -288,10 +288,21 @@ export function extraQuestions4() {
   const SRC_LANG = ['اليونسكو UNESCO — لغات العالم', 'UNESCO — langues du monde', 'UNESCO — world languages'];
   { const WORDS = [['كتاب','book'],['ماء','water'],['شمس','sun'],['قمر','moon'],['باب','door'],['بيت','house'],['مدرسة','school'],['صديق','friend'],['حب','love'],['سلام','peace'],['نور','light'],['أرض','earth'],['سماء','sky'],['بحر','sea'],['جبل','mountain'],['نهر','river'],['شجرة','tree'],['زهرة','flower'],['طائر','bird'],['حصان','horse'],['قلب','heart'],['عين','eye'],['يد','hand'],['رأس','head'],['يوم','day'],['ليل','night'],['صباح','morning'],['مساء','evening'],['طريق','road'],['مدينة','city'],['قرية','village'],['سوق','market'],['خبز','bread'],['حليب','milk'],['قهوة','coffee'],['شاي','tea'],['سكر','sugar'],['ملح','salt'],['ذهب','gold'],['فضة','silver']];
     const emit = F('languages', 'مفردات ومعانٍ', SRC_LANG, 1);
-    const enPool = WORDS.map((w) => w[1]); const arPool = WORDS.map((w) => w[0]);
+    // v1.3.1: distractors from the same semantic field only (body words with
+    // body words, food with food...) — never a global random word pool.
+    const GROUPS = [
+      ['قلب', 'عين', 'يد', 'رأس'], ['طائر', 'حصان', 'شجرة', 'زهرة'],
+      ['شمس', 'قمر', 'سماء', 'نور', 'أرض'], ['ماء', 'بحر', 'نهر', 'جبل', 'أرض'],
+      ['بيت', 'باب', 'مدرسة', 'مدينة', 'قرية', 'سوق', 'طريق'],
+      ['يوم', 'ليل', 'صباح', 'مساء'], ['خبز', 'حليب', 'قهوة', 'شاي', 'سكر', 'ملح'],
+      ['كتاب', 'ذهب', 'فضة', 'باب'], ['صديق', 'حب', 'سلام', 'مدينة', 'قرية'],
+    ];
+    const enOf = Object.fromEntries(WORDS);
+    const groupOf = (ar) => GROUPS.find((g) => g.includes(ar)) || WORDS.map((w) => w[0]);
     for (const [ar, en] of WORDS) {
-      emit(2, en, en, [`ما معنى كلمة «${ar}» بالإنجليزية؟`, `« ${ar} » en anglais ?`, `«${ar}» in English?`], { pool: enPool });
-      emit(2, ar, ar, [`ما معنى كلمة "${en}" بالعربية؟`, `« ${en} » en arabe ?`, `"${en}" in Arabic?`], { pool: arPool });
+      const g = groupOf(ar);
+      emit(2, en, en, [`ما معنى كلمة «${ar}» بالإنجليزية؟`, `« ${ar} » en anglais ?`, `«${ar}» in English?`], { pool: g.map((w) => enOf[w]) });
+      emit(2, ar, ar, [`ما معنى كلمة "${en}" بالعربية؟`, `« ${en} » en arabe ?`, `"${en}" in Arabic?`], { pool: g });
     }
     const emitG = F('languages', 'القواعد العربية', ['قواعد اللغة العربية — النحو الأساسي', 'Grammaire arabe de base', 'Basic Arabic grammar'], 4);
     const plurals = [['كتاب','كتب'],['قلم','أقلام'],['باب','أبواب'],['رجل','رجال'],['امرأة','نساء'],['ولد','أولاد'],['بيت','بيوت'],['مدينة','مدن'],['شجرة','أشجار'],['نهر','أنهار'],['جبل','جبال'],['بحر','بحار'],['طريق','طرق'],['سوق','أسواق'],['درس','دروس'],['يوم','أيام'],['ليل','ليالٍ'],['قلب','قلوب'],['عين','عيون'],['يد','أيدٍ']];

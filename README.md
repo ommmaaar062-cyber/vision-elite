@@ -16,7 +16,7 @@
 
 ## العدد الفعلي للأسئلة (بدون أرقام وهمية)
 
-- **المجموع الحالي: 50,027 سؤالاً** — العربية 48,522 · الفرنسية 772 · الإنجليزية 733 (بعد حذف كل الأسئلة الحسابية وذات الخيارات الرقمية في v1.3؛ العدد الفعلي المعروض دائماً، والتعويض بأسئلة معرفية نصية إضافية مستمر)
+- **المجموع الحالي: 50,163 سؤالاً** — العربية 48,658 · الفرنسية 772 · الإنجليزية 733 (بعد حذف كل الأسئلة الحسابية وذات الخيارات الرقمية في v1.3؛ العدد الفعلي المعروض دائماً، والتعويض بأسئلة معرفية نصية إضافية مستمر). في v1.3.1 أُصلحت المشتتات: الخيارات الخاطئة من نفس الحقل الدلالي للإجابة الصحيحة دائماً (يتحقق منها `npm run audit:distractors`)، وكل مرحلة 10 أسئلة بالضبط
 - **1,193 سؤالاً منسّقاً** مكتوباً ومراجَعاً يدوياً عبر المجالات الثمانية عشر، لكل سؤال شرح ومصدر (حُذفت منها الأسئلة ذات الخيارات الرقمية/التواريخ).
 - **49,510 أسئلة مولّدة حتمياً** من قواعد بيانات حقائق موثقة مدمجة في الكود (دول العالم وعواصمها وقاراتها وعملاتها ولغاتها، المعالم الطبيعية والمشهورة والمدن، الحيوانات والنباتات وجسم الإنسان والفضاء والرياضات والأطباق العالمية، العناصر الكيميائية الـ118، عائلات اللغات وخطوطها، ولايات الجزائر الـ58 بمناطقها، العملات، الاختراعات، الأمثال العربية، مؤلفون وعلماء ومخترعون وفنانون وشخصيات تاريخية ورياضيون وأندية وشركات عالمية، مصطلحات 18 مجالاً بتعريفاتها، مفردات عربية/إنجليزية/فرنسية ومرادفات وأضداد وجمع، سور القرآن مكية/مدنية) — كل سؤال بخيارات كلمات مكتوبة ومشتتات منطقية من نفس النوع وشرح ومصدر، وبدون تكرار (يتحقق منها `npm run validate` الذي يفشل عند أي خيار رقمي أو سؤال حسابي).
 - الهدف المستقبلي **100,000 سؤال**: البنية جاهزة لذلك عبر الاستيراد الجماعي (CSV/JSON/Excel من لوحة الإدارة) وقاعدة البيانات السحابية. التطبيق يعرض دائماً العدد الفعلي فقط.
@@ -51,7 +51,7 @@
 
 - **التحميل:** https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk
 - التثبيت: حمّل الملف وافتحه؛ إذا طلب أندرويد السماح بالتثبيت من المتصفح («Install unknown apps») وافق ثم أكمل.
-- يُبنى الـAPK تلقائياً في GitHub Actions (`.github/workflows/build-apk.yml`: بناء ويب بمسارات نسبية، JDK 17، Gradle 8.7، `assembleDebug`) ويُنشر كأصل في إصدار `v1.0-android`. applicationId: `com.ommmaaar.visionelite`، الإصدار 1.3 (versionCode 4).
+- يُبنى الـAPK تلقائياً في GitHub Actions (`.github/workflows/build-apk.yml`: بناء ويب بمسارات نسبية، JDK 17، Gradle 8.7، `assembleDebug`) ويُنشر كأصل في إصدار `v1.0-android`. applicationId: `com.ommmaaar.visionelite`، الإصدار 1.3.1 (versionCode 5).
 - زر «تحميل تطبيق أندرويد (APK)» موجود أيضاً في الصفحة الرئيسية والإعدادات، ونسخة الويب قابلة للتثبيت كـPWA من المتصفح.
 
 ## تفعيل السحابة (Supabase) — الخطوة التالية
@@ -88,4 +88,4 @@ python3 scripts/make-icons.py   # توليد أيقونات PWA (يُشغَّل 
 
 ## English summary
 
-VISION ELITE is a knowledge-quiz platform with 100 progressive stages of 10 questions each (pass 8/10, 10 points per correct answer, stars per stage) and a **real, counted** question bank of **50,027 questions** (Arabic 48,522 · French 772 · English 733) after v1.3 removed every arithmetic/numeric-option question: 1,193 hand-curated questions across 18 categories / 163 subcategories. **No login**: it opens straight to the home screen with an automatic local profile (editable name, admin panel reachable directly). It runs local-first on GitHub Pages (free), is installable as a PWA, ships an Android APK (native WebView wrapper in `android-app/`, built in GitHub Actions, published to the `v1.0-android` release), and includes a Supabase schema (`supabase/schema.sql`) for the cloud phase (global leaderboard, live multiplayer, cross-device sync) — Supabase has a free tier; paid tiers may apply at scale. The 100,000-question target is an architecture goal via bulk import, never a displayed fake number.
+VISION ELITE is a knowledge-quiz platform with 100 progressive stages of 10 questions each (pass 8/10, 10 points per correct answer, stars per stage) and a **real, counted** question bank of **50,163 questions** (Arabic 48,658 · French 772 · English 733) after v1.3 removed every arithmetic/numeric-option question: 1,193 hand-curated questions across 18 categories / 163 subcategories. **No login**: it opens straight to the home screen with an automatic local profile (editable name, admin panel reachable directly). It runs local-first on GitHub Pages (free), is installable as a PWA, ships an Android APK (native WebView wrapper in `android-app/`, built in GitHub Actions, published to the `v1.0-android` release), and includes a Supabase schema (`supabase/schema.sql`) for the cloud phase (global leaderboard, live multiplayer, cross-device sync) — Supabase has a free tier; paid tiers may apply at scale. The 100,000-question target is an architecture goal via bulk import, never a displayed fake number.
