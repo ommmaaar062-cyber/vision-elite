@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- VISION ELITE v1.4 unified mark (adaptive foreground): white V + gold eye + star -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.35" android:scaleY="1.35" android:translateX="10.8" android:translateY="10.8">
+        <path android:strokeColor="#ffffff" android:strokeWidth="4.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M17,13 L32,26 L47,13" />
+        <path android:strokeColor="#d4af37" android:strokeWidth="3.5" android:strokeLineJoin="round"
+            android:pathData="M8,41c7,-8.5 15,-12.5 24,-12.5s17,4 24,12.5c-7,8.5 -15,12.5 -24,12.5S15,49.5 8,41z" />
+        <path android:strokeColor="#d4af37" android:strokeWidth="3" android:pathData="M32,34a7,7 0 1 0 0.01,0z" />
+        <path android:fillColor="#d4af37" android:pathData="M32,38a3,3 0 1 0 0.01,0z" />
+        <path android:fillColor="#d4af37" android:pathData="M50,7l1.2,3 3,1.2 -3,1.2L50,15.4l-1.2,-3 -3,-1.2 3,-1.2z" />
+    </group>
+</vector>

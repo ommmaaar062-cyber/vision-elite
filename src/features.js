@@ -20,7 +20,7 @@ export const ACCENTS = [
   { id: 'crimson', color: '#ff6b81', color2: '#d63050' },
   { id: 'sky', color: '#4fc3f7', color2: '#0288d1' },
 ];
-export const defaultSettings = () => ({ vibration: true, accent: 'gold', fontSize: 'm', dailyGoal: 20, avatarIcon: 'crown', avatarColor: '#d4af37' });
+export const defaultSettings = () => ({ vibration: true, accent: 'gold', fontSize: 'm', dailyGoal: 20, avatarIcon: 'crown', avatarColor: '#d4af37', salawatEnabled: true, salawatIntervalMin: 60 });
 
 // Migration: add v1.2 fields to any existing profile without touching progress.
 export function ensureUserExtras(u) {
@@ -30,6 +30,9 @@ export function ensureUserExtras(u) {
   if (typeof u.totalTimeSec !== 'number') u.totalTimeSec = 0;
   if (typeof u.flashSeen !== 'number') u.flashSeen = 0;
   u.settings = { ...defaultSettings(), ...(u.settings || {}) };
+  if (!u.tasbih || typeof u.tasbih !== 'object') u.tasbih = defaultTasbih();
+  else u.tasbih = { ...defaultTasbih(), ...u.tasbih, counts: u.tasbih.counts || {}, todayCounts: u.tasbih.todayCounts || {} };
+  if (typeof u.salawatLastAt !== 'number') u.salawatLastAt = 0;
   return u;
 }
 
@@ -118,3 +121,40 @@ export function hintFor(q, catName) {
 }
 export const LIFELINES = ['fifty', 'hint', 'skip', 'time'];
 export const freshLifelines = () => ({ fifty: 1, hint: 1, skip: 1, time: 1 });
+
+// --- v1.4: electronic tasbih + salawat reminder (pure logic, unit-tested) ---
+export const DHIKR_PRESETS = [
+  { id: 'subhanallah', ar: 'سبحان الله', fr: 'Subhan Allah — Gloire à Allah', en: 'Subhan Allah — Glory be to Allah' },
+  { id: 'alhamdulillah', ar: 'الحمد لله', fr: 'Alhamdu lillah — Louange à Allah', en: 'Alhamdu lillah — Praise be to Allah' },
+  { id: 'allahu-akbar', ar: 'الله أكبر', fr: 'Allahu Akbar — Allah est le plus grand', en: 'Allahu Akbar — Allah is the Greatest' },
+  { id: 'la-ilaha', ar: 'لا إله إلا الله', fr: 'La ilaha illa Allah', en: 'La ilaha illa Allah' },
+  { id: 'astaghfirullah', ar: 'أستغفر الله', fr: 'Astaghfirullah — Je demande pardon à Allah', en: 'Astaghfirullah — I seek Allah\'s forgiveness' },
+  { id: 'salawat', ar: 'اللهم صلِّ وسلِّم على نبينا محمد', fr: 'Allahumma salli wa sallim ala nabiyyina Muhammad', en: 'Allahumma salli wa sallim ala nabiyyina Muhammad' },
+];
+export const SALAWAT_TEXT = 'اللهم صلِّ وسلِّم وبارك على نبينا محمد ﷺ';
+export const SALAWAT_INTERVALS = [15, 30, 60, 120, 180];
+export const defaultTasbih = () => ({ dhikrId: 'subhanallah', customText: '', target: 33, count: 0, rounds: 0, counts: {}, todayCounts: {}, todayKey: '' });
+// One tap. Returns {tasbih, completedRound}. Daily counts roll over by local day.
+export function tasbihTap(t, today = dayKey()) {
+  const next = { ...defaultTasbih(), ...(t || {}), counts: { ...(t?.counts || {}) }, todayCounts: { ...(t?.todayCounts || {}) } };
+  if (next.todayKey !== today) { next.todayKey = today; next.todayCounts = {}; }
+  const key = next.dhikrId === 'custom' ? `custom:${next.customText || ''}` : next.dhikrId;
+  next.count += 1;
+  next.counts[key] = (next.counts[key] || 0) + 1;
+  next.todayCounts[key] = (next.todayCounts[key] || 0) + 1;
+  let completedRound = false;
+  if (next.target > 0 && next.count >= next.target) { next.count = 0; next.rounds += 1; completedRound = true; }
+  return { tasbih: next, completedRound };
+}
+export function tasbihReset(t, scope = 'round') {
+  const next = { ...defaultTasbih(), ...(t || {}), counts: { ...(t?.counts || {}) }, todayCounts: { ...(t?.todayCounts || {}) }, count: 0 };
+  if (scope === 'all') { next.rounds = 0; next.counts = {}; next.todayCounts = {}; }
+  return next;
+}
+export const salawatIntervalMs = (min) => Math.max(1, Number(min) || 60) * 60000;
+export function salawatDue(settings, lastAt, now = Date.now()) {
+  if (!settings?.salawatEnabled) return false;
+  if (!lastAt) return false; // first run seeds lastAt=now, no instant popup
+  return now - lastAt >= salawatIntervalMs(settings.salawatIntervalMin);
+}
+export const nextSalawatAt = (settings, lastAt) => (settings?.salawatEnabled && lastAt ? lastAt + salawatIntervalMs(settings.salawatIntervalMin) : 0);

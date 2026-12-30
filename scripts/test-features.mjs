@@ -1,5 +1,5 @@
 // Logic sanity checks for v1.2 features: node scripts/test-features.mjs
-import { dayKey, addDaysKey, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, fiftyFifty, hintFor, ensureUserExtras } from '../src/features.js';
+import { dayKey, addDaysKey, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, fiftyFifty, hintFor, ensureUserExtras, tasbihTap, tasbihReset, salawatDue, nextSalawatAt, DHIKR_PRESETS, SALAWAT_INTERVALS } from '../src/features.js';
 let fail = 0; const ok = (c, m) => { console.log((c ? 'OK  ' : 'FAIL') + ' ' + m); if (!c) fail++; };
 
 // dates
@@ -57,6 +57,29 @@ ok(h.source === 'Britannica' && h.subcategory === 'الدول والعواصم',
 const old = { points: 500, currentStage: 12, completedStages: { 1: { best: 10, total: 10 } } };
 ensureUserExtras(old);
 ok(old.points === 500 && old.currentStage === 12 && old.settings.dailyGoal === 20 && old.reviewDeck, 'migration preserves progress, adds defaults');
+
+// v1.4 tasbih
+let tb = ensureUserExtras({ points: 10 }).tasbih;
+ok(tb.target === 33 && tb.count === 0 && DHIKR_PRESETS.length === 6, 'tasbih defaults + 6 dhikr presets');
+let tr;
+for (let i = 0; i < 32; i++) tr = tasbihTap(tb, '2026-12-30'), tb = tr.tasbih;
+ok(tb.count === 32 && !tr.completedRound && tb.todayCounts.subhanallah === 32, 'tasbih counts to 32');
+tr = tasbihTap(tb, '2026-12-30'); tb = tr.tasbih;
+ok(tr.completedRound && tb.count === 0 && tb.rounds === 1 && tb.counts.subhanallah === 33, 'tasbih round completes at target, totals kept');
+tr = tasbihTap(tb, '2026-12-31'); tb = tr.tasbih;
+ok(tb.todayCounts.subhanallah === 1 && tb.counts.subhanallah === 34, 'tasbih today rolls over, all-time persists');
+tb = tasbihReset(tb, 'round'); ok(tb.count === 0 && tb.rounds === 1, 'tasbih reset round keeps rounds');
+tb = tasbihReset(tb, 'all'); ok(tb.rounds === 0 && !Object.keys(tb.counts).length, 'tasbih reset all clears totals');
+// v1.4 salawat scheduling
+const st = { salawatEnabled: true, salawatIntervalMin: 60 };
+ok(!salawatDue(st, 0, 10_000_000), 'salawat first run seeds, no instant popup');
+ok(!salawatDue(st, 1_000_000, 1_000_000 + 59 * 60000), 'salawat not due before interval');
+ok(salawatDue(st, 1_000_000, 1_000_000 + 60 * 60000), 'salawat due at interval');
+ok(!salawatDue({ ...st, salawatEnabled: false }, 1_000_000, 9_000_000_000), 'salawat disabled never due');
+ok(nextSalawatAt(st, 1_000_000) === 1_000_000 + 3600000, 'next salawat timestamp');
+ok(SALAWAT_INTERVALS.join() === '15,30,60,120,180', 'salawat interval choices');
+const mig = ensureUserExtras({ points: 777, settings: { dailyGoal: 10 } });
+ok(mig.points === 777 && mig.settings.salawatEnabled === true && mig.settings.salawatIntervalMin === 60 && mig.tasbih, 'v1.4 migration preserves progress, adds tasbih/salawat defaults');
 
 console.log(fail ? `\n${fail} FAILURES` : '\nALL FEATURE TESTS OK');
 process.exit(fail ? 1 : 0);

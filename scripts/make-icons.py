@@ -1,4 +1,6 @@
-# Generates PWA PNG icons (dark blue / gold eye + V motif). Run before build.
+# Generates PWA PNG icons with the unified VISION ELITE v1.4 mark (navy/gold:
+# white V opening into a gold eye, gold ring + star) — same geometry as the
+# in-app Logo component, splash, favicon and Android launcher icon.
 from PIL import Image, ImageDraw
 import math, os
 os.makedirs('public/icons', exist_ok=True)
@@ -9,6 +11,7 @@ def icon(size, maskable=False):
         r = S * 0.62 - i * S * 0.008
         c = (10 + int(i * 0.35), 31 + int(i * 0.5), 68 + int(i * 0.9))
         d.ellipse([S/2-r, S/2-r, S/2+r, S/2+r], fill=c)
+    d.rounded_rectangle([S*0.03, S*0.03, S*0.97, S*0.97], radius=S*0.20, outline=(212,175,55), width=int(S*0.022))
     cx, cy = S/2, S/2
     w = S * (0.34 if not maskable else 0.30); h = w * 0.52
     gold = (212, 175, 55); white = (255, 255, 255)

@@ -6,7 +6,7 @@ import { REFERENCES } from './data/references.js';
 import { rng, shuffle } from './data/generators.js';
 import { t } from './i18n.js';
 import { loadDb, saveDb, uid, notify, idbPut, idbAll, idbDelete, supabaseConfigured } from './store.js';
-import { AVATARS, ACCENTS, dayKey, lastNDays, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, fiftyFifty, hintFor, freshLifelines } from './features.js';
+import { AVATARS, ACCENTS, dayKey, lastNDays, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, fiftyFifty, hintFor, freshLifelines, DHIKR_PRESETS, SALAWAT_TEXT, SALAWAT_INTERVALS, tasbihTap, tasbihReset, salawatDue, nextSalawatAt } from './features.js';
 
 const BADGES = [
   { id: 'first-stage', icon: 'flag', ar: 'أول مرحلة', fr: 'Premier niveau', en: 'First stage', test: (u) => Object.keys(u.completedStages).length >= 1 },
@@ -58,15 +58,62 @@ const ICONS = {
   skip: 'M5 5l8 7-8 7zM14 5l8 7-8 7z',
   half: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18',
   vibrate: 'M8 3h8v18H8zM3 8c-1 2.7-1 5.3 0 8M21 8c1 2.7 1 5.3 0 8', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-3.5 4-5 7-5s6 1.5 7 5M17 11a4 4 0 0 0-2-7.5M22 21c-.7-2.8-2.3-4.3-4.5-4.8',
+  beads: 'M12 3a9 9 0 1 0 9 9M12 3v3M19.5 6.5l-2 2M21 12h-3M5.5 6.5l2 2M3 12h3M7 19.5l2-2M17 19.5l-2-2M12 21v-3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  crescent: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5zM18 3l.7 1.8L20.5 5.5l-1.8.7L18 8l-.7-1.8L15.5 5.5l1.8-.7z',
+  plus: 'M12 5v14M5 12h14',
 };
-const Icon = ({ name, size = 22 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name] || ICONS.star} /></svg>);
+// Unified icon system v1.4: one 24px grid, 1.8 stroke, round caps/joins everywhere.
+const Icon = ({ name, size = 22 }) => (<svg className="ve-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={ICONS[name] || ICONS.star} /></svg>);
+// Unified VISION ELITE identity v1.4 — ONE mark everywhere (splash, header,
+// home hero, PWA icons via scripts/make-icons.py, Android launcher/adaptive
+// icon, share card, certificate, favicon): navy rounded square, gold ring,
+// white V opening into a gold eye (vision) crowned by a gold star (elite).
 export const Logo = ({ size = 44 }) => (
-  <svg width={size} height={size} viewBox="0 0 64 64" aria-label="VISION ELITE">
-    <rect x="2" y="2" width="60" height="60" rx="14" fill="#0a1f44" />
-    <path d="M18 14l14 12L46 14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="M8 40c7-8 15-12 24-12s17 4 24 12c-7 8-15 12-24 12S15 48 8 40z" fill="none" stroke="#d4af37" strokeWidth="3.5" />
-    <circle cx="32" cy="40" r="7" fill="none" stroke="#d4af37" strokeWidth="3" /><circle cx="32" cy="40" r="3" fill="#d4af37" />
+  <svg className="ve-logo" width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="VISION ELITE">
+    <defs><linearGradient id="ve-navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#10295c" /><stop offset="1" stopColor="#0a1f44" /></linearGradient></defs>
+    <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#ve-navy)" />
+    <rect x="2" y="2" width="60" height="60" rx="15" fill="none" stroke="#d4af37" strokeWidth="2" />
+    <path d="M17 13l15 13L47 13" fill="none" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M8 41c7-8.5 15-12.5 24-12.5S49 32.5 56 41c-7 8.5-15 12.5-24 12.5S15 49.5 8 41z" fill="none" stroke="#d4af37" strokeWidth="3.5" strokeLinejoin="round" />
+    <circle cx="32" cy="41" r="7" fill="none" stroke="#d4af37" strokeWidth="3" /><circle cx="32" cy="41" r="3" fill="#d4af37" />
+    <path d="M50 7l1.2 3 3 1.2-3 1.2L50 15.4l-1.2-3-3-1.2 3-1.2z" fill="#d4af37" />
   </svg>);
+// Same mark drawn on canvas (share-result card + certificate).
+export function drawLogoMark(x, cx, cy, size) {
+  const u = size / 64; x.save(); x.translate(cx - size / 2, cy - size / 2); x.scale(u, u);
+  x.fillStyle = '#0a1f44'; x.beginPath(); x.roundRect(2, 2, 60, 60, 15); x.fill();
+  x.strokeStyle = '#d4af37'; x.lineWidth = 2; x.stroke();
+  x.strokeStyle = '#fff'; x.lineWidth = 4.5; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(17, 13); x.lineTo(32, 26); x.lineTo(47, 13); x.stroke();
+  x.strokeStyle = '#d4af37'; x.lineWidth = 3.5;
+  x.beginPath(); x.moveTo(8, 41); x.bezierCurveTo(15, 32.5, 23, 28.5, 32, 28.5); x.bezierCurveTo(41, 28.5, 49, 32.5, 56, 41);
+  x.bezierCurveTo(49, 49.5, 41, 53.5, 32, 53.5); x.bezierCurveTo(23, 53.5, 15, 49.5, 8, 41); x.stroke();
+  x.lineWidth = 3; x.beginPath(); x.arc(32, 41, 7, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#d4af37'; x.beginPath(); x.arc(32, 41, 3, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.moveTo(50, 7); x.lineTo(51.2, 10); x.lineTo(54.2, 11.2); x.lineTo(51.2, 12.4); x.lineTo(50, 15.4);
+  x.lineTo(48.8, 12.4); x.lineTo(45.8, 11.2); x.lineTo(48.8, 10); x.closePath(); x.fill();
+  x.restore();
+}
+// Professional splash screen (every launch): logo centered, then Omar's two
+// phrases verbatim and in sequence, auto to home, tap to skip.
+function Splash({ onDone, T, lang, quick }) {
+  useEffect(() => {
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const id = setTimeout(onDone, quick ? 900 : reduced ? 1400 : 2800);
+    return () => clearTimeout(id);
+  }, [onDone, quick]);
+  return (<div className="splash" role="dialog" aria-label="VISION ELITE" onClick={onDone}>
+    <div className="splash-inner">
+      <div className="splash-logo"><Logo size={132} /></div>
+      <div className="splash-word">VISION ELITE</div>
+      <p className="splash-welcome" dir="rtl" lang="ar">{T('splashWelcome')}</p>
+      <p className="splash-attrib" dir="rtl" lang="ar">{T('officialAttribution')}</p>
+      <div className="splash-bar" aria-hidden="true"><i /></div>
+      <button type="button" className="splash-skip" onClick={(e) => { e.stopPropagation(); onDone(); }}>{T('skip')}</button>
+    </div>
+  </div>);
+}
 
 let _audioCtx = null;
 function beep(ok, enabled) { if (!enabled) return; try {
@@ -134,6 +181,9 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [pendingChallenge, setPendingChallenge] = useState(null);
   const [flashCat, setFlashCat] = useState('');
+  const [splash, setSplash] = useState(true);
+  const [salawatBanner, setSalawatBanner] = useState(false);
+  const hasChallengeParam = typeof location !== 'undefined' && new URLSearchParams(location.search).has('challenge');
   const T = (k) => t(lang, k);
   const user = db.users.find((u) => u.id === db.session) || null;
   const bank = useMemo(() => buildBank(db.customQuestions, db.unpublished), [db.customQuestions, db.unpublished]);
@@ -155,6 +205,24 @@ export default function App() {
   useEffect(() => { const p = new URLSearchParams(location.search).get('challenge');
     if (p) { try { setPendingChallenge(JSON.parse(decodeURIComponent(escape(atob(p))))); } catch {} } }, []);
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3500); };
+  useEffect(() => { // v1.4 salawat reminder: fires while app is open, deferred during a quiz
+    if (!user) return;
+    if (!user.salawatLastAt) { updateUser((u) => ({ ...u, salawatLastAt: Date.now() })); return; }
+    const check = () => {
+      if (splash) return;
+      if (!salawatDue(user.settings, user.salawatLastAt)) return;
+      if (view === 'quiz' && quiz && !quiz.finished) return; // defer, do not disturb play
+      setSalawatBanner(true);
+      updateUser((u) => ({ ...u, salawatLastAt: Date.now() }));
+      setDb((d) => { const nd = { ...d, notifications: [...d.notifications] }; notify(nd, user.id, SALAWAT_TEXT); return nd; });
+      beep(true, sound); buzz([60, 60, 60], user.settings?.vibration !== false);
+      try { if ('Notification' in window && Notification.permission === 'granted') new Notification('VISION ELITE', { body: SALAWAT_TEXT }); } catch {}
+    };
+    check();
+    const id = setInterval(check, 20000);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.settings?.salawatEnabled, user?.settings?.salawatIntervalMin, user?.salawatLastAt, view, quiz?.finished, splash]);
   const updateUser = (fn) => setDb((d) => { const nd = { ...d, users: d.users.map((u) => (u.id === d.session ? fn({ ...u }) : u)) }; return nd; });
 
   const qotd = useMemo(() => { const pool = bank.filter((q) => (q.lang || 'ar') === lang && q.difficulty <= 6); const p = pool.length ? pool : bank;
@@ -215,9 +283,10 @@ export default function App() {
 
   const myNotifs = db.notifications.filter((n) => n.userId === user.id);
   const unread = myNotifs.filter((n) => !n.read).length;
-  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
+  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
   if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
 
+  if (splash) return <Splash T={T} lang={lang} quick={hasChallengeParam} onDone={() => setSplash(false)} />;
   return (
     <div className="app">
       <header className="topbar">
@@ -238,13 +307,14 @@ export default function App() {
             startQuiz({ mode: 'challenge', title: T('friendChallenge'), count: c.n, seed: c.seed, category: c.cat || undefined, challenge: c }); }}>{T('start')}</button>
           <button className="btn ghost" onClick={() => setPendingChallenge(null)}>{T('cancel')}</button></div>)}
       <main>
-        {view === 'home' && <Home {...{ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat }} />}
+        {view === 'home' && <Home {...{ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser }} />}
         {view === 'stages' && <Stages {...{ user, T, lang, startQuiz }} />}
         {view === 'play' && <Play {...{ T, lang, startQuiz, bank, say, user, db, setDb }} />}
         {view === 'categories' && <Categories {...{ T, lang, stats, startQuiz, bank, setView, setFlashCat }} />}
         {view === 'review' && <ReviewDeck {...{ T, lang, user, bank, startQuiz, setView }} />}
         {view === 'flashcards' && <Flashcards {...{ T, lang, user, bank, updateUser, flashCat, setFlashCat, say }} />}
         {view === 'stats' && <StatsView {...{ T, lang, user, setView }} />}
+        {view === 'tasbih' && <Tasbih {...{ T, lang, user, updateUser, sound, say, setView }} />}
         {view === 'leaderboard' && <Leaderboard {...{ T, lang, db, user }} />}
         {view === 'library' && <Library {...{ T, lang, say }} />}
         {view === 'assistant' && <Assistant {...{ T, lang, user, bank, startQuiz, db, setDb, say, setView }} />}
@@ -255,15 +325,23 @@ export default function App() {
         {view === 'admin' && <Admin {...{ T, lang, db, setDb, user, bank, stats, say }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView, user, updateUser, db, setDb, say, startQuiz }} />}
       </main>
-      <footer>VISION ELITE © {new Date().getFullYear()} — {stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</footer>
+      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE © {new Date().getFullYear()}</span>
+        <span dir="rtl" lang="ar">{T('officialAttribution')}</span>
+        <span>{stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</span></footer>
+      {salawatBanner && (<div className="salawat-banner" role="alert">
+        <span className="salawat-ico"><Icon name="crescent" size={24} /></span>
+        <p dir="rtl" lang="ar">{SALAWAT_TEXT}</p>
+        <button className="btn gold small" onClick={() => { setSalawatBanner(false); setView('tasbih'); }}>{T('openTasbih')}</button>
+        <button className="icon-btn" aria-label={T('dismiss')} onClick={() => setSalawatBanner(false)}><Icon name="x" size={16} /></button>
+      </div>)}
       {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }
 
 
-function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-131') !== '1');
+function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser }) {
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-14') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -273,8 +351,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
   const leaders = [...db.users].sort((a, b) => b.points - a.points).slice(0, 5);
   const latest = bank.slice(-6).reverse();
   return (<div className="page">
-    <section className="hero"><Logo size={72} /><div><h1>{T('welcome')}، {user.name}</h1><p>{T('tagline')}</p>
-      <div className="row"><span className="pill gold">{T('currentStage')}: {user.master ? '100 ✓' : user.currentStage} / 100</span>
+    <section className="hero"><Logo size={84} /><div><h1>{T('welcome')}، {user.name}</h1><p>{T('tagline')}</p><p className="hero-attrib" dir="rtl" lang="ar">{T('officialAttribution')}</p>
+      <div className="row"><span className="pill gold">{T('currentStage')}: {user.master ? '100' : user.currentStage} / 100</span>
       <span className="pill">{user.points} {T('points')}</span><span className="pill">{levelOf(user.points, user.master).names[lang]}</span></div>
       <div className="progress"><i style={{ width: done + '%' }} /></div><small>{T('progress')}: {done}%</small>
       <div className="row"><button className="btn gold big" onClick={() => { const s = Math.min(user.currentStage, 100); const tier = tierOfStage(s);
@@ -289,8 +367,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.3.1:</b> {T('whatsNew131')}</span>
-      <button className="btn small gold" onClick={() => { localStorage.setItem('ve-whatsnew-131', '1'); setShowNew(false); }}>✓</button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.4:</b> {T('whatsNew14')}</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-14', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="grid2">
       <div className="card streak-card">
         <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>
@@ -313,6 +391,20 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
           <button className="btn gold" onClick={() => setView('review')}>{T('startReview')}</button>
           <button className="btn" onClick={() => { setFlashCat(''); setView('flashcards'); }}><Icon name="layers" size={16} /> {T('flashcards')}</button>
           <button className="btn" onClick={() => setView('stats')}><Icon name="chart" size={16} /> {T('myStats')}</button>
+        </div></div>
+    </section>
+    <section className="grid2">
+      <div className="card"><h3><span className="cat-ico small-ico"><Icon name="beads" size={20} /></span> {T('tasbih')}</h3>
+        <p dir="rtl" lang="ar"><b>{(DHIKR_PRESETS.find((d) => d.id === user.tasbih?.dhikrId) || {}).ar || user.tasbih?.customText || 'سبحان الله'}</b></p>
+        <p className="muted">{T('today')}: {Object.values(user.tasbih?.todayCounts || {}).reduce((a, b) => a + b, 0)} · {T('rounds')}: {user.tasbih?.rounds || 0}</p>
+        <button className="btn gold" onClick={() => setView('tasbih')}>{T('openTasbih')}</button></div>
+      <div className="card"><h3><span className="cat-ico small-ico"><Icon name="crescent" size={20} /></span> {T('salawatReminder')}</h3>
+        <p dir="rtl" lang="ar">{SALAWAT_TEXT}</p>
+        <p className="muted small">{user.settings?.salawatEnabled ? `${T('reminderOn')} · ${T('every')} ${user.settings.salawatIntervalMin} ${T('minutes')}` : T('reminderOff')}
+          {user.settings?.salawatEnabled && user.salawatLastAt ? ` · ${T('nextReminder')}: ${new Date(nextSalawatAt(user.settings, user.salawatLastAt)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
+        <div className="row wrap">
+          <button className="btn small" onClick={() => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatEnabled: !u.settings?.salawatEnabled } }))}>{user.settings?.salawatEnabled ? T('off') : T('on')}</button>
+          <button className="btn small" onClick={() => setView('settings')}>{T('settings')}</button>
         </div></div>
     </section>
     <h2>{T('categories')}</h2>
@@ -408,7 +500,8 @@ function Quiz({ quiz, setQuiz, T, lang, sound, vibration, finishQuiz, setView, u
     const grad = x.createLinearGradient(0, 0, 1200, 630); grad.addColorStop(0, '#0a1f44'); grad.addColorStop(1, '#10295c');
     x.fillStyle = grad; x.fillRect(0, 0, 1200, 630);
     x.strokeStyle = '#d4af37'; x.lineWidth = 6; x.strokeRect(28, 28, 1144, 574);
-    x.textAlign = 'center'; x.fillStyle = '#d4af37'; x.font = 'bold 58px Georgia'; x.fillText('VISION ELITE', 600, 130);
+    drawLogoMark(x, 600, 92, 96);
+    x.textAlign = 'center'; x.fillStyle = '#d4af37'; x.font = 'bold 58px Georgia'; x.fillText('VISION ELITE', 600, 185);
     x.fillStyle = '#fff'; x.font = '34px Georgia'; x.fillText(quiz.title || '', 600, 205);
     x.font = 'bold 120px Georgia'; x.fillText(`${quiz.correct}/${quiz.questions.length}`, 600, 360);
     x.font = '40px Georgia'; x.fillStyle = '#d4af37';
@@ -416,7 +509,8 @@ function Quiz({ quiz, setQuiz, T, lang, sound, vibration, finishQuiz, setView, u
     x.fillText(`${stars}  +${quiz.points} ${T('points')}  ·  ${quiz.pct}%`, 600, 450);
     x.fillStyle = '#fff'; x.font = '32px Georgia'; x.fillText(user.name, 600, 525);
     x.font = '24px Georgia'; x.fillStyle = '#a9b6d3';
-    x.fillText('ommmaaar062-cyber.github.io/vision-elite', 600, 575);
+    x.fillText('هذا التطبيق من مجموعة VISION & ELITE DZ', 600, 560);
+    x.fillText('ommmaaar062-cyber.github.io/vision-elite', 600, 592);
     const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
     const file = new File([blob], 'vision-elite-result.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'VISION ELITE' }); return; } catch {} }
@@ -500,12 +594,14 @@ function Certificate({ user, score, T }) {
   useEffect(() => { const c = ref.current; if (!c) return; const x = c.getContext('2d');
     x.fillStyle = '#0a1f44'; x.fillRect(0, 0, 1200, 800);
     x.strokeStyle = '#d4af37'; x.lineWidth = 8; x.strokeRect(40, 40, 1120, 720);
-    x.fillStyle = '#d4af37'; x.textAlign = 'center'; x.font = 'bold 64px Georgia'; x.fillText('VISION ELITE', 600, 170);
+    drawLogoMark(x, 600, 118, 104);
+    x.fillStyle = '#d4af37'; x.textAlign = 'center'; x.font = 'bold 64px Georgia'; x.fillText('VISION ELITE', 600, 215);
     x.fillStyle = '#fff'; x.font = '36px Georgia'; x.fillText('Certificate of Mastery — شهادة إتمام', 600, 250);
     x.font = 'bold 72px Georgia'; x.fillText(user.name, 600, 400);
     x.font = '34px Georgia'; x.fillText('VISION ELITE MASTER', 600, 500);
     x.font = '28px Georgia'; x.fillText(`Stage 100 score: ${score}/10 · ${new Date().toLocaleDateString()}`, 600, 590);
-    x.fillText('Completed all 100 stages of knowledge', 600, 660);
+    x.fillText('Completed all 100 stages of knowledge', 600, 650);
+    x.font = '26px Georgia'; x.fillStyle = '#d4af37'; x.fillText('هذا التطبيق من مجموعة VISION & ELITE DZ', 600, 705);
     x.beginPath(); x.arc(600, 315, 34, 0, Math.PI * 2);
     x.fillStyle = user.settings?.avatarColor || '#d4af37'; x.fill();
     x.fillStyle = '#0a1f44'; x.font = 'bold 40px Georgia'; x.fillText((user.name || 'V')[0], 600, 330);
@@ -562,7 +658,7 @@ function ChallengeShare({ created, user, T, say, shareLink }) {
   if (!last) return <p className="muted">بعد إنهاء التحدي ستظهر هنا رابط المشاركة مع نتيجتك.</p>;
   const link = shareLink(last.correct);
   return (<div className="row wrap"><input readOnly value={link} style={{ flex: 1, minWidth: 220 }} />
-    <button className="btn gold" onClick={() => { navigator.clipboard?.writeText(link); say(T('copyLink') + ' ✓'); }}>{T('copyLink')}</button></div>);
+    <button className="btn gold" onClick={() => { navigator.clipboard?.writeText(link); say(T('copyLink')); }}>{T('copyLink')}</button></div>);
 }
 
 function Categories({ T, lang, stats, startQuiz, bank, setView, setFlashCat }) {
@@ -760,6 +856,71 @@ function Profile({ T, lang, user, bank, updateUser, say, startQuiz, setView }) {
   </div>);
 }
 
+function Tasbih({ T, lang, user, updateUser, sound, say, setView }) {
+  const [celebrate, setCelebrate] = useState(false);
+  const [customTarget, setCustomTarget] = useState('');
+  const tb = user.tasbih || {};
+  const preset = DHIKR_PRESETS.find((d) => d.id === tb.dhikrId);
+  const dhikrText = tb.dhikrId === 'custom' ? (tb.customText || T('customDhikr')) : (preset ? preset[lang] || preset.ar : '');
+  const key = tb.dhikrId === 'custom' ? `custom:${tb.customText || ''}` : tb.dhikrId;
+  const todayCount = tb.todayKey === dayKey() ? (tb.todayCounts?.[key] || 0) : 0;
+  const totalCount = tb.counts?.[key] || 0;
+  const target = tb.target || 33;
+  const pct = Math.min(100, Math.round(((tb.count || 0) / target) * 100));
+  const ring = 2 * Math.PI * 104;
+  const beads = 33;
+  function tap() {
+    let done = false;
+    updateUser((u) => { const r = tasbihTap(u.tasbih); done = r.completedRound; return { ...u, tasbih: r.tasbih }; });
+    buzz(18, user.settings?.vibration !== false); beep(true, sound);
+    setTimeout(() => { if (done) { setCelebrate(true); buzz([70, 60, 140], user.settings?.vibration !== false); say(T('roundDone')); setTimeout(() => setCelebrate(false), 3400); } }, 0);
+  }
+  const setTb = (patch) => updateUser((u) => ({ ...u, tasbih: { ...u.tasbih, ...patch } }));
+  return (<div className="page tasbih-page">{celebrate && <Confetti />}
+    <h1><span className="cat-ico small-ico"><Icon name="beads" size={20} /></span> {T('tasbih')}</h1>
+    <div className="row wrap center-row" role="group" aria-label={T('tasbih')}>
+      {DHIKR_PRESETS.map((d) => <button key={d.id} dir="rtl" lang="ar" className={`btn small ${tb.dhikrId === d.id ? 'gold' : ''}`}
+        onClick={() => setTb({ dhikrId: d.id, count: 0 })}>{d.ar}</button>)}
+      <button className={`btn small ${tb.dhikrId === 'custom' ? 'gold' : ''}`} onClick={() => setTb({ dhikrId: 'custom', count: 0 })}>{T('custom')}</button>
+    </div>
+    {tb.dhikrId === 'custom' && <div className="row center-row"><input dir="rtl" lang="ar" placeholder={T('customDhikr')} value={tb.customText || ''}
+      onChange={(e) => setTb({ customText: e.target.value })} style={{ minWidth: 260, textAlign: 'center' }} /></div>}
+    <button type="button" className="tasbih-counter" onClick={tap} aria-label={T('tapToCount')}>
+      <svg viewBox="0 0 240 240" className="tasbih-ring" aria-hidden="true">
+        <circle cx="120" cy="120" r="104" fill="none" stroke="var(--surface2)" strokeWidth="14" />
+        <circle cx="120" cy="120" r="104" fill="none" stroke="var(--gold)" strokeWidth="14" strokeLinecap="round"
+          strokeDasharray={ring} strokeDashoffset={ring * (1 - pct / 100)} transform="rotate(-90 120 120)" />
+        {Array.from({ length: beads }, (_, i) => { const a = (i / beads) * Math.PI * 2 - Math.PI / 2;
+          const on = (i + 1) / beads <= pct / 100;
+          return <circle key={i} cx={120 + 86 * Math.cos(a)} cy={120 + 86 * Math.sin(a)} r={on ? 6 : 4.5} fill={on ? 'var(--gold)' : 'var(--border)'} />; })}
+      </svg>
+      <span className="tasbih-center">
+        <span className="tasbih-dhikr" dir="rtl" lang="ar">{tb.dhikrId === 'custom' ? dhikrText : preset?.ar}</span>
+        {lang !== 'ar' && tb.dhikrId !== 'custom' && <small className="muted">{dhikrText}</small>}
+        <b className="tasbih-count">{tb.count || 0}</b>
+        <small className="muted">/ {target} · {T('tapToCount')}</small>
+      </span>
+    </button>
+    <div className="stat-grid tasbih-stats">
+      <div><b>{tb.rounds || 0}</b><small>{T('rounds')}</small></div>
+      <div><b>{todayCount}</b><small>{T('today')}</small></div>
+      <div><b>{totalCount}</b><small>{T('allTime')}</small></div>
+    </div>
+    <div className="card"><h3><Icon name="target" size={18} /> {T('target')}</h3>
+      <div className="row wrap center-row">
+        {[33, 100, 500].map((n) => <button key={n} className={`btn small ${target === n ? 'gold' : ''}`} onClick={() => setTb({ target: n, count: 0 })}>{n}</button>)}
+        <input type="number" min="1" max="100000" placeholder={T('custom')} value={customTarget} onChange={(e) => setCustomTarget(e.target.value)} style={{ width: 110 }} />
+        <button className="btn small" onClick={() => { const n = Math.max(1, Math.min(100000, parseInt(customTarget, 10) || 0)); if (n) setTb({ target: n, count: 0 }); }}>{T('save')}</button>
+      </div>
+      <div className="row wrap center-row">
+        <button className="btn" onClick={() => { if (confirm(T('confirmReset'))) setTb(tasbihReset(tb, 'round')); }}><Icon name="refresh" size={16} /> {T('resetCount')}</button>
+        <button className="btn danger" onClick={() => { if (confirm(T('confirmReset'))) setTb(tasbihReset(tb, 'all')); }}>{T('resetAll')}</button>
+        <button className="btn gold" onClick={() => setView('settings')}><Icon name="crescent" size={16} /> {T('salawatReminder')}</button>
+      </div>
+    </div>
+  </div>);
+}
+
 function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setDb, user, updateUser, say }) {
   function exportData() { const blob = new Blob([JSON.stringify({ user, exportedAt: Date.now() }, null, 2)], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vision-elite-my-data.json'; a.click(); }
@@ -792,6 +953,20 @@ function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setD
       {[['s', T('small')], ['m', T('medium')], ['l', T('large')]].map(([v, l]) =>
         <button key={v} className={`btn small ${(user.settings?.fontSize || 'm') === v ? 'gold' : ''}`}
           onClick={() => updateUser((u) => ({ ...u, settings: { ...u.settings, fontSize: v } }))}>{l}</button>)}</span></div>
+    <section className="settings-block"><h3><span className="cat-ico small-ico"><Icon name="crescent" size={18} /></span> {T('salawatReminder')}</h3>
+      <p dir="rtl" lang="ar" className="salawat-text">{SALAWAT_TEXT}</p>
+      <div className="lb-row"><span>{user.settings?.salawatEnabled ? T('reminderOn') : T('reminderOff')}</span>
+        <button className="btn small" onClick={() => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatEnabled: !u.settings?.salawatEnabled } }))}>{user.settings?.salawatEnabled ? T('on') : T('off')}</button></div>
+      <div className="lb-row"><span>{T('every')}</span>
+        <select value={user.settings?.salawatIntervalMin || 60} onChange={(e) => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatIntervalMin: +e.target.value } }))}>
+          {SALAWAT_INTERVALS.map((m) => <option key={m} value={m}>{m < 60 ? `${m} ${T('minutes')}` : m === 60 ? `1 ${T('hour')}` : `${m / 60} ${T('hours')}`}</option>)}</select></div>
+      {user.settings?.salawatEnabled && user.salawatLastAt > 0 && <p className="muted small">{T('nextReminder')}: {new Date(nextSalawatAt(user.settings, user.salawatLastAt)).toLocaleString()}</p>}
+      <p className="muted small">{T('salawatNote')}</p>
+    </section>
+    <section className="settings-block about-block"><h3><Logo size={26} /> {T('aboutApp')}</h3>
+      <p><b>VISION ELITE</b> — {T('tagline')}</p>
+      <p dir="rtl" lang="ar" className="official-attrib">{T('officialAttribution')}</p>
+    </section>
     <div className="lb-row"><span>{T('notifications')}</span><button className="btn small" onClick={async () => {
       if (!('Notification' in window)) return say('المتصفح لا يدعم الإشعارات');
       const p = await Notification.requestPermission();
@@ -973,7 +1148,7 @@ function StatsView({ T, lang, user, setView }) {
           <div><b>{user.bestStreak || 0}</b><small>{T('bestStreak')}</small></div>
           <div><b>{hrs}h {mins}m</b><small>{T('totalTime')}</small></div>
           <div><b>{doneStages}/100</b><small>{T('stages')}</small></div>
-          <div><b>{stars}/300</b><small>★</small></div>
+          <div><b>{stars}/300</b><small><Icon name="star" size={14} /></small></div>
           <div><b>{masteryPct(user.reviewDeck)}%</b><small>{T('reviewMistakes')} · {T('mastery')}</small></div>
         </div></div>
     </section>
