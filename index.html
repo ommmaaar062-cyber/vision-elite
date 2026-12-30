@@ -22,11 +22,55 @@
     </div></div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
-      if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-        window.addEventListener('load', function () {
-          navigator.serviceWorker.register('%BASE_URL%sw.js').then(function (r) { return r.update(); }).catch(function () {});
-        });
-      }
+      // v1.4.3 bulletproof entry. If the JS bundle fails to load/execute
+      // (e.g. a stale service-worker cache pointing at deleted hashed
+      // chunks), never sit on a blank blue splash: purge caches once and
+      // reload fresh; if that already happened, show an Arabic reload card.
+      (function () {
+        function purgeAndReload() {
+          var done = function () { location.replace(location.pathname + '?fresh=' + Date.now()); };
+          try {
+            var jobs = [];
+            if ('caches' in window) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+            if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+            Promise.all(jobs).then(done, done);
+          } catch (e) { done(); }
+        }
+        function showRecovery() {
+          var root = document.getElementById('root');
+          if (!root || window.__veMounted) return;
+          root.innerHTML = '<div dir="rtl" lang="ar" style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a1f44;color:#fff;text-align:center;padding:24px;font-family:Tahoma,Arial,sans-serif">'
+            + '<div style="font-size:30px;font-weight:800;letter-spacing:3px;color:#d4af37">VISION ELITE</div>'
+            + '<p style="margin:0;font-size:19px">تعذّر فتح التطبيق</p>'
+            + '<p style="margin:0;color:#a9b6d3">اضغط الزر لإعادة التحميل — تقدمك محفوظ ولن يضيع.</p>'
+            + '<button id="ve-recover" type="button" style="background:#d4af37;color:#0a1f44;border:0;border-radius:12px;padding:14px 28px;font-size:18px;font-weight:800;cursor:pointer">إعادة تحميل التطبيق</button></div>';
+          var b = document.getElementById('ve-recover');
+          if (b) b.onclick = function () { try { sessionStorage.removeItem('ve-entry-retry'); } catch (e) {} purgeAndReload(); };
+        }
+        window.__veRecover = purgeAndReload;
+        setTimeout(function () {
+          if (window.__veMounted) return;
+          var retried = false;
+          try { retried = sessionStorage.getItem('ve-entry-retry') === '1'; } catch (e) {}
+          if (!retried && location.protocol.indexOf('http') === 0) {
+            try { sessionStorage.setItem('ve-entry-retry', '1'); } catch (e) {}
+            purgeAndReload();
+          } else showRecovery();
+        }, 4000);
+        if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+          var hadController = Boolean(navigator.serviceWorker.controller);
+          var reloading = false;
+          navigator.serviceWorker.addEventListener('controllerchange', function () {
+            // New SW took over an already-controlled page: reload once so
+            // index + hashed chunks always come from the same version.
+            if (!hadController || reloading) return;
+            reloading = true; location.reload();
+          });
+          window.addEventListener('load', function () {
+            navigator.serviceWorker.register('%BASE_URL%sw.js').then(function (r) { return r.update(); }).catch(function () {});
+          });
+        }
+      })();
     </script>
   </body>
 </html>

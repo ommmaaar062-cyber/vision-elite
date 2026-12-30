@@ -1,5 +1,12 @@
-const CACHE = 'vision-elite-v10';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+// VISION ELITE service worker v1.4.3 — bulletproof entry.
+// Rules: index.html is NEVER precached and navigations are network-first
+// with no-store, so index + hashed chunks always come from the same
+// deploy. Old caches (v8/v9/v10…) are purged on activate; the page
+// reloads once on controllerchange (see index.html). A hashed-chunk 404
+// purges all caches so the page watchdog can recover instead of sitting
+// on a blank blue splash.
+const CACHE = 'vision-elite-v11';
+const CORE = ['./manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('notificationclick', (e) => {
@@ -14,8 +21,21 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); return res; }).catch(() => caches.match('./index.html')));
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' })
+        .then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put('./index.html', copy)); } return res; })
+        .catch(() => caches.match('./index.html').then((hit) => hit || fetch(e.request)))
+    );
     return;
   }
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return res; })));
+  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then(async (res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; }
+    if (res.status === 404 && url.pathname.includes('/assets/')) {
+      // Stale index referencing a deleted chunk: purge everything so the
+      // next load (page watchdog / error boundary) fetches a matched set.
+      const ks = await caches.keys();
+      await Promise.all(ks.map((k) => caches.delete(k)));
+    }
+    return res;
+  })));
 });
