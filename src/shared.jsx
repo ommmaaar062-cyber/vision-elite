@@ -220,3 +220,54 @@ export function GrandmaAvatar({ size = 96, mood = 'idle' }) {
       {mood === 'think' && <circle cx="86" cy="88" r="6.5" fill="#f2c79b" stroke="#d89a63" strokeWidth="1.5" />}
     </svg>);
 }
+
+// رونق — stern queen of «مملكة رونق الديكتاتورية» (v1.7), custom SVG, no
+// emoji. Long black hair, gold crown with red jewel, dark royal gown with
+// gold trim and red accents. mood: stern | angry | pleased
+export function RawnaqAvatar({ size = 96, mood = 'stern' }) {
+  const angry = mood === 'angry'; const pleased = mood === 'pleased';
+  const brow = angry ? 'M40 47l14 6M80 47l-14 6' : pleased ? 'M41 50q6-4 12-1M67 49q6-3 12 1' : 'M41 49l13 3M79 49l-13 3';
+  const mouth = angry ? 'M51 84q9-7 18 0q-2 8-9 8t-9-8z' : pleased ? 'M50 80q10 9 20 0' : 'M52 82h16';
+  return (
+    <svg className={`rawnaq-svg mood-${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="رونق">
+      <circle cx="60" cy="60" r="58" fill={angry ? '#3d0a12' : '#160a24'} />
+      <circle cx="60" cy="60" r="58" fill="none" stroke={angry ? '#c0392b' : '#d4af37'} strokeWidth="2.5" />
+      <circle cx="60" cy="60" r="51" fill={angry ? '#57101c' : '#241040'} />
+      {/* long black hair behind shoulders */}
+      <path d="M28 118c-4-34-2-66 10-84 6-8 14-12 22-12s16 4 22 12c12 18 14 50 10 84z" fill="#0b0b12" />
+      <path d="M34 112c-2-28 0-54 8-70M86 112c2-28 0-54-8-70" fill="none" stroke="#2c2c3d" strokeWidth="3" strokeLinecap="round" />
+      {/* royal gown */}
+      <path d="M26 118c5-18 17-27 34-27s29 9 34 27z" fill="#1a0b2e" />
+      <path d="M26 118c5-18 17-27 34-27s29 9 34 27" fill="none" stroke="#d4af37" strokeWidth="2.5" />
+      <path d="M46 93l14 13 14-13" fill="none" stroke="#c0392b" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M60 106l-5 8h10z" fill="#c0392b" stroke="#d4af37" strokeWidth="1.6" strokeLinejoin="round" />
+      {/* neck + face */}
+      <rect x="53" y="82" width="14" height="14" rx="5" fill="#eebd93" />
+      <ellipse cx="60" cy="60" rx="24" ry="28" fill="#f6cfa6" />
+      {/* hair over forehead, center parting */}
+      <path d="M36 58c-1-22 10-34 24-34s25 12 24 34c-4-14-10-22-16-25 2 5 2 9 0 13-2-7-5-11-8-13-3 2-6 6-8 13-2-4-2-8 0-13-6 3-12 11-16 25z" fill="#0b0b12" />
+      <path d="M36 56c-3 18-1 36 4 50l7-3c-4-14-5-30-3-45zM84 56c3 18 1 36-4 50l-7-3c4-14 5-30 3-45z" fill="#0b0b12" />
+      {/* crown */}
+      <path d="M40 30l4-14 9 9 7-15 7 15 9-9 4 14c-13 4-27 4-40 0z" fill="#d4af37" stroke="#a87f1f" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx="60" cy="24" r="3.6" fill="#c0392b" stroke="#7d1a10" strokeWidth="1.2" />
+      <circle cx="47" cy="27" r="2.2" fill="#8e44ad" /><circle cx="73" cy="27" r="2.2" fill="#8e44ad" />
+      {/* gold earrings */}
+      <circle cx="37" cy="72" r="2.6" fill="#d4af37" /><circle cx="83" cy="72" r="2.6" fill="#d4af37" />
+      {/* brows / eyes */}
+      <path d={brow} fill="none" stroke="#14141f" strokeWidth="3" strokeLinecap="round" />
+      {pleased ? (<>
+        <path d="M43 62q5-6 10 0M67 62q5-6 10 0" fill="none" stroke="#1c1c28" strokeWidth="2.8" strokeLinecap="round" />
+      </>) : (<>
+        <ellipse cx="48" cy="61" rx="4.6" ry="3.6" fill="#fff" /><ellipse cx="72" cy="61" rx="4.6" ry="3.6" fill="#fff" />
+        <circle cx="48" cy="61" r="2.4" fill={angry ? '#a51f14' : '#2a1a3a'} /><circle cx="72" cy="61" r="2.4" fill={angry ? '#a51f14' : '#2a1a3a'} />
+        <path d="M42 57l-3-3M78 57l3-3" stroke="#14141f" strokeWidth="2.4" strokeLinecap="round" />
+      </>)}
+      {/* nose, blush, lips */}
+      <path d="M60 63q2.5 6 0 9" fill="none" stroke="#dd9c66" strokeWidth="2.2" strokeLinecap="round" />
+      <ellipse cx="43" cy="73" rx="5" ry="3" fill="#e88a7a" opacity={angry ? '.85' : '.5'} />
+      <ellipse cx="77" cy="73" rx="5" ry="3" fill="#e88a7a" opacity={angry ? '.85' : '.5'} />
+      <path d={mouth} fill={angry ? '#7d1a10' : 'none'} stroke="#a51f2e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      {angry && <path d="M26 34l-6-8M94 34l6-8M60 8V2" stroke="#c0392b" strokeWidth="3" strokeLinecap="round" />}
+      {pleased && <path d="M24 30l1.4 3.6L29 35l-3.6 1.4L24 40l-1.4-3.6L19 35l3.6-1.4zM96 30l1.4 3.6L101 35l-3.6 1.4L96 40l-1.4-3.6L91 35l3.6-1.4z" fill="#d4af37" />}
+    </svg>);
+}

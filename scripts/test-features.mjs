@@ -93,5 +93,31 @@ ok(mig.points === 777 && mig.settings.salawatEnabled === true && mig.settings.sa
   const p = freshShahinaz(); for (let l = 1; l <= 10; l++) p.levels[l] = { best: 3 };
   ok(bandComplete(p, 0) && !bandComplete(p, 1), 'shahinaz band badge completion');
 }
+
+// v1.7 Rawnaq iron-law logic
+{
+  const { RAWNAQ_STAGES, RAWNAQ_QUESTIONS, RAWNAQ_TITLE, freshRawnaq, rawnaqNextStage,
+    applyRawnaqMistake, applyRawnaqPerfectStage, rawnaqStageQuestions } = await import('../src/data/rawnaq.js');
+  ok(RAWNAQ_STAGES === 100 && RAWNAQ_QUESTIONS === 20, 'rawnaq 100 stages x 20 questions');
+  const bank = Array.from({ length: 3000 }, (_, i) => ({ id: 'q' + i, text: 'سؤال ' + i, lang: 'ar',
+    difficulty: 1 + (i % 10), options: ['صحيح ' + i, 'خطأ أ ' + i, 'خطأ ب ' + i, 'خطأ ج ' + i], correct: 0 }));
+  const s1 = rawnaqStageQuestions(bank, 1, 'ar'); const s100 = rawnaqStageQuestions(bank, 100, 'ar');
+  ok(s1.length === 20 && s100.length === 20, 'rawnaq exactly 20 questions per stage');
+  ok(new Set(s1.map((q) => q.id)).size === 20 && s1.every((q) => q.options.length === 4 && q.options[q.correct].startsWith('صحيح')), 'rawnaq no repeats in stage, correct option wired');
+  ok(rawnaqStageQuestions(bank, 42, 'ar').map((q) => q.id).join() === rawnaqStageQuestions(bank, 42, 'ar').map((q) => q.id).join(), 'rawnaq deterministic stable set per stage');
+  const avg = (a) => a.reduce((x, q) => x + q.difficulty, 0) / a.length;
+  ok(avg(s100) > avg(s1), 'rawnaq difficulty rises stage 1 -> 100');
+  let p = freshRawnaq();
+  ok(p.stage === 0 && p.points === 0 && rawnaqNextStage(p) === 1, 'rawnaq starts at stage zero');
+  p = applyRawnaqPerfectStage(p, 1);
+  ok(p.stage === 1 && p.points > 0 && rawnaqNextStage(p) === 2, 'rawnaq perfect stage unlocks next');
+  ok(applyRawnaqPerfectStage(p, 5).stage === 1, 'rawnaq no skipping stages');
+  const punished = applyRawnaqMistake(p);
+  ok(punished.stage === 0 && punished.points === 0 && punished.bestStage === 1 && punished.mistakes === 1, 'rawnaq one mistake resets stage+points, keeps best record');
+  let champ = { ...freshRawnaq(), stage: 99, points: 5000, bestStage: 99 };
+  champ = applyRawnaqPerfectStage(champ, 100);
+  ok(champ.stage === 100 && champ.title === true && RAWNAQ_TITLE === 'الناجي من ديكتاتورية رونق', 'rawnaq stage 100 perfect earns survivor title');
+  ok(applyRawnaqMistake(champ).title === true, 'rawnaq earned title survives later punishment');
+}
 console.log(fail ? `\n${fail} FAILURES` : '\nALL FEATURE TESTS OK');
 process.exit(fail ? 1 : 0);
