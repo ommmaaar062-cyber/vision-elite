@@ -147,21 +147,6 @@ html[data-fontsize="l"] .q-text{font-size:30px}html[data-fontsize="l"] .option{f
 .hero-attrib{color:var(--gold);font-weight:700;margin:2px 0 10px}
 footer{display:flex;flex-direction:column;gap:4px;align-items:center}
 .footer-brand{display:inline-flex;gap:8px;align-items:center;color:var(--text);font-weight:700;letter-spacing:1px}
-.splash{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#fff;background:radial-gradient(ellipse at 50% 32%,#1a3a75 0%,var(--ve-navy2) 45%,var(--ve-navy) 78%,#06122c 100%)}
-.splash-inner{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:28px;max-width:560px}
-.splash-logo{animation:splash-logo .45s cubic-bezier(.2,.8,.25,1) both;filter:drop-shadow(0 18px 44px rgba(212,175,55,.35))}
-.splash-word{font-size:clamp(30px,7vw,46px);font-weight:900;letter-spacing:6px;color:var(--ve-gold);animation:splash-up .35s .05s ease both}
-.splash-welcome{font-size:clamp(20px,5vw,27px);font-weight:700;margin:4px 0 0;animation:splash-up .35s .12s ease both}
-.splash-attrib{font-size:clamp(15px,4vw,19px);color:#e8cf7a;margin:0;animation:splash-up .35s .2s ease both}
-.splash-bar{width:180px;height:5px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden;margin-top:10px}
-.splash-bar i{display:block;height:100%;width:40%;border-radius:999px;background:linear-gradient(90deg,var(--ve-gold),#f3dc8f);animation:splash-load .6s ease both}
-.splash-skip{background:transparent;border:1px solid rgba(212,175,55,.65);color:#f3dc8f;border-radius:999px;padding:7px 22px;cursor:pointer;animation:splash-up .3s .25s ease both}
-@keyframes splash-logo{from{opacity:0;transform:scale(.72) translateY(16px)}to{opacity:1;transform:scale(1)}}
-@keyframes splash-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-@keyframes splash-load{from{transform:translateX(-110%)}to{transform:translateX(280%)}}
-[dir="rtl"] .splash-bar i{animation-name:splash-load-rtl}
-@keyframes splash-load-rtl{from{transform:translateX(110%)}to{transform:translateX(-280%)}}
-@media (prefers-reduced-motion:reduce){.splash-logo,.splash-word,.splash-welcome,.splash-attrib,.splash-skip,.splash-bar i{animation:none}}
 .salawat-banner{position:fixed;bottom:20px;inset-inline:14px;max-width:640px;margin:0 auto;z-index:70;display:flex;gap:10px;align-items:center;background:linear-gradient(135deg,var(--ve-navy),var(--ve-navy2));color:#fff;border:2px solid var(--ve-gold);border-radius:18px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:toast-in .4s ease}
 .salawat-banner p{flex:1;margin:0;font-size:18px;font-weight:700;text-align:center}
 .salawat-ico{color:var(--ve-gold);display:inline-flex}

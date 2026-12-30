@@ -1,0 +1,24 @@
+<!doctype html>
+<!-- v1.5.1 Android migration bridge: old APKs loaded the app from
+     file:///android_asset/www/, where ES modules are blocked and entry
+     failed. Progress (if any) sits in that file-origin localStorage.
+     MainActivity loads this page once, it hands every key to the native
+     bridge, then the app opens from the https appassets origin and the
+     values are restored there. Harmless on the web. -->
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VISION ELITE</title></head>
+<body style="margin:0;background:#0a1f44">
+<script>
+(function () {
+  var out = {};
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k) out[k] = localStorage.getItem(k);
+    }
+  } catch (e) {}
+  try { window.VeMigration.store(JSON.stringify(out)); } catch (e) {}
+})();
+</script>
+</body></html>

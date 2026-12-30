@@ -10,8 +10,8 @@ android {
         applicationId 'com.ommmaaar.visionelite'
         minSdk 24
         targetSdk 34
-        versionCode 11
-        versionName '1.5.0'
+        versionCode 12
+        versionName '1.5.1'
     }
 
     buildTypes {
@@ -27,4 +27,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // WebViewAssetLoader: serve bundled web app from an https origin so
+    // ES modules / dynamic import() work inside the APK (file:// blocks them).
+    implementation 'androidx.webkit:webkit:1.11.0'
 }

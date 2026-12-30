@@ -15,16 +15,14 @@
     <title>VISION ELITE — الموسوعة العالمية للمعرفة والتحديات</title>
   </head>
   <body style="margin:0;background:#0a1f44">
-    <div id="root"><div style="min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a1f44;color:#fff;text-align:center;padding:24px;font-family:Tahoma,Arial,sans-serif">
-      <div style="font-size:34px;font-weight:800;letter-spacing:3px;color:#d4af37">VISION ELITE</div>
-      <p dir="rtl" lang="ar" style="margin:0;font-size:20px">مرحباً بك في عالم المعرفة والتميز</p>
-      <p dir="rtl" lang="ar" style="margin:0;color:#a9b6d3">هذا التطبيق من مجموعة VISION &amp; ELITE DZ</p>
-    </div></div>
+    <!-- v1.5.1: direct entry, no splash/start screen. Plain navy only, so
+         there is no white flash before React paints Home. -->
+    <div id="root" style="min-height:100dvh;background:#0a1f44"></div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
       // v1.4.3 bulletproof entry. If the JS bundle fails to load/execute
       // (e.g. a stale service-worker cache pointing at deleted hashed
-      // chunks), never sit on a blank blue splash: purge caches once and
+      // chunks), never sit on a blank blue screen: purge caches once and
       // reload fresh; if that already happened, show an Arabic reload card.
       (function () {
         function purgeAndReload() {
@@ -52,12 +50,12 @@
           if (window.__veMounted) return;
           var retried = false;
           try { retried = sessionStorage.getItem('ve-entry-retry') === '1'; } catch (e) {}
-          if (!retried && location.protocol.indexOf('http') === 0) {
+          if (!retried && location.protocol.indexOf('http') === 0 && location.hostname !== 'appassets.androidplatform.net') {
             try { sessionStorage.setItem('ve-entry-retry', '1'); } catch (e) {}
             purgeAndReload();
           } else showRecovery();
         }, 4000);
-        if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+        if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0 && location.hostname !== 'appassets.androidplatform.net') {
           var hadController = Boolean(navigator.serviceWorker.controller);
           var reloading = false;
           navigator.serviceWorker.addEventListener('controllerchange', function () {

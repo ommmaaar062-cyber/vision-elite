@@ -6,7 +6,19 @@ import { loadDb, saveDb, notify } from './store.js';
 import { dayKey, lastNDays, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, freshLifelines, SALAWAT_TEXT, salawatDue, nextSalawatAt, DHIKR_PRESETS } from './features.js'; // v1.4.3: lastNDays/nextSalawatAt/DHIKR_PRESETS were dropped in the v1.4.2 split — Home threw after splash (blue screen)
 import { BADGES, Icon, Logo, beep, buzz, AvatarView, seedFromStr, pickQuestions, EMPTY_BANK, BankLoading } from './shared.jsx';
 // v1.4.2 near-instant entry: every non-core screen is a lazy chunk.
-const lazyScreen = (name) => lazy(() => import('./screens.jsx').then((m) => ({ default: m[name] })));
+// v1.5.1: a failed chunk load (stale SW cache) auto-recovers once — purge
+// caches + reload — instead of landing on the error card.
+const importScreens = () => import('./screens.jsx').catch((err) => {
+  let retried = false;
+  try { retried = sessionStorage.getItem('ve-chunk-retry') === '1'; } catch {}
+  if (!retried && location.protocol.startsWith('http') && location.hostname !== 'appassets.androidplatform.net' && window.__veRecover) {
+    try { sessionStorage.setItem('ve-chunk-retry', '1'); } catch {}
+    window.__veRecover();
+    return new Promise(() => {}); // reload in flight
+  }
+  throw err;
+});
+const lazyScreen = (name) => lazy(() => importScreens().then((m) => ({ default: m[name] })));
 const Certificate = lazyScreen('Certificate');
 const Stages = lazyScreen('Stages');
 const Quiz = lazyScreen('Quiz');
@@ -26,28 +38,7 @@ const StatsView = lazyScreen('StatsView');
 const Admin = lazyScreen('Admin');
 const ScreenFallback = () => (<div className="page"><section className="card" style={{ textAlign: 'center', padding: 28 }}><div className="bank-spinner" aria-hidden="true" /></section></div>);
 
-// Professional splash screen (every launch): logo centered, then Omar's two
-// phrases verbatim and in sequence, auto to home, tap to skip.
-function Splash({ onDone, T, lang, quick }) {
-  const doneRef = useRef(onDone); doneRef.current = onDone;
-  useEffect(() => { // v1.4.3: timer armed once — re-renders can never postpone dismissal
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const id = setTimeout(() => doneRef.current(), quick || reduced ? 450 : 650);
-    const hard = setTimeout(() => doneRef.current(), 1500); // hard cap, whatever happens
-    return () => { clearTimeout(id); clearTimeout(hard); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (<div className="splash" role="dialog" aria-label="VISION ELITE" onClick={onDone}>
-    <div className="splash-inner">
-      <div className="splash-logo"><Logo size={132} /></div>
-      <div className="splash-word">VISION ELITE</div>
-      <p className="splash-welcome" dir="rtl" lang="ar">{T('splashWelcome')}</p>
-      <p className="splash-attrib" dir="rtl" lang="ar">{T('officialAttribution')}</p>
-      <div className="splash-bar" aria-hidden="true"><i /></div>
-      <button type="button" className="splash-skip" onClick={(e) => { e.stopPropagation(); onDone(); }}>{T('skip')}</button>
-    </div>
-  </div>);
-}
+// v1.5.1: no splash/start screen — Omar asked for direct entry to Home.
 
 export default function App() {
   const [db, setDb] = useState(loadDb);
@@ -59,13 +50,11 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [pendingChallenge, setPendingChallenge] = useState(null);
   const [flashCat, setFlashCat] = useState('');
-  const [splash, setSplash] = useState(true);
   const [salawatBanner, setSalawatBanner] = useState(false);
-  const hasChallengeParam = typeof location !== 'undefined' && new URLSearchParams(location.search).has('challenge');
   const T = (k) => t(lang, k);
   const user = db.users.find((u) => u.id === db.session) || null;
   // v1.4.1 fast entry: the 50k-question bank is a lazy chunk loaded AFTER
-  // first paint (idle), so splash/home open instantly even on a slow phone.
+  // first paint (idle), so Home opens instantly even on a slow phone.
   // Until it arrives, counts come from the real generated BANK_STATS.
   const [bankMod, setBankMod] = useState(null);
   const [bankError, setBankError] = useState(false);
@@ -75,6 +64,7 @@ export default function App() {
     if (!bankLoadRef.current) {
       setBankError(false);
       bankLoadRef.current = import('./data/bank.js')
+        .catch(() => import('./data/bank.js')) // v1.5.1: one automatic retry
         .then((m) => { setBankMod(m); return m; })
         .catch(() => { bankLoadRef.current = null; setBankError(true); return null; });
     }
@@ -122,7 +112,6 @@ export default function App() {
     if (!user) return;
     if (!user.salawatLastAt) { updateUser((u) => ({ ...u, salawatLastAt: Date.now() })); return; }
     const check = () => {
-      if (splash) return;
       if (!salawatDue(user.settings, user.salawatLastAt)) return;
       if (view === 'quiz' && quiz && !quiz.finished) return; // defer, do not disturb play
       setSalawatBanner(true);
@@ -135,7 +124,7 @@ export default function App() {
     const id = setInterval(check, 20000);
     return () => { clearTimeout(first); clearInterval(id); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.settings?.salawatEnabled, user?.settings?.salawatIntervalMin, user?.salawatLastAt, view, quiz?.finished, splash]);
+  }, [user?.settings?.salawatEnabled, user?.settings?.salawatIntervalMin, user?.salawatLastAt, view, quiz?.finished]);
   const updateUser = (fn) => setDb((d) => { const nd = { ...d, users: d.users.map((u) => (u.id === d.session ? fn({ ...u }) : u)) }; return nd; });
 
   const qotd = useMemo(() => { if (!bank.length) return null;
@@ -209,7 +198,6 @@ export default function App() {
   const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
   if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
 
-  if (splash) return <Splash T={T} lang={lang} quick={hasChallengeParam} onDone={() => setSplash(false)} />;
   return (
     <div className="app">
       <header className="topbar">
@@ -229,7 +217,7 @@ export default function App() {
           <button className="btn gold" onClick={() => { const c = pendingChallenge; setPendingChallenge(null);
             startQuiz({ mode: 'challenge', title: T('friendChallenge'), count: c.n, seed: c.seed, category: c.cat || undefined, challenge: c }); }}>{T('start')}</button>
           <button className="btn ghost" onClick={() => setPendingChallenge(null)}>{T('cancel')}</button></div>)}
-      {bankError && !splash && (<div className="banner" role="status">
+      {bankError && (<div className="banner" role="status">
         <span dir="rtl" lang="ar">تعذّر تحميل بنك الأسئلة. تحقق من الاتصال.</span>
         {bankError && <button className="btn small gold" onClick={loadBank}>حاول مجدداً</button>}</div>)}
       <main><Suspense fallback={<ScreenFallback />}>
@@ -267,7 +255,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-15') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-151') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -293,8 +281,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.5.0 — النسخة النهائية:</b> {T('whatsNew15')}</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-15', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.5.1:</b> {T('whatsNew151')}</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-151', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="grid2">
       <div className="card streak-card">
         <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>
