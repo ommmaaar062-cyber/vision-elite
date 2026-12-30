@@ -10,9 +10,16 @@ import technology from './curated/technology.json';
 import law from './curated/law.json';
 import arts from './curated/arts.json';
 import algeria from './curated/algeria.json';
+import ai from './curated/ai.json';
+import data from './curated/data.json';
+import cyber from './curated/cyber.json';
+import space from './curated/space.json';
+import health from './curated/health.json';
+import environment from './curated/environment.json';
+import languages from './curated/languages.json';
 import { generatedQuestions } from './generators.js';
 
-export const CURATED = [...islam, ...sciences, ...history, ...geography, ...economics, ...culture, ...sport, ...technology, ...law, ...arts, ...algeria];
+export const CURATED = [...islam, ...sciences, ...history, ...geography, ...economics, ...culture, ...sport, ...technology, ...law, ...arts, ...algeria, ...ai, ...data, ...cyber, ...space, ...health, ...environment, ...languages];
 const norm = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
 export function buildBank(customQuestions = [], unpublished = []) {
   const seenText = new Set(); const seenId = new Set(); const out = [];

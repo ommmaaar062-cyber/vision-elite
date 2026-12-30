@@ -12,7 +12,7 @@ const BADGES = [
   { id: 'stages-25', icon: 'medal', ar: '25 مرحلة', fr: '25 niveaux', en: '25 stages', test: (u) => Object.keys(u.completedStages).length >= 25 },
   { id: 'stages-50', icon: 'trophy', ar: '50 مرحلة', fr: '50 niveaux', en: '50 stages', test: (u) => Object.keys(u.completedStages).length >= 50 },
   { id: 'stages-75', icon: 'trophy', ar: '75 مرحلة', fr: '75 niveaux', en: '75 stages', test: (u) => Object.keys(u.completedStages).length >= 75 },
-  { id: 'perfect', icon: 'star', ar: 'مرحلة كاملة دون خطأ', fr: 'Niveau parfait', en: 'Perfect stage', test: (u) => Object.values(u.completedStages).some((s) => s.best === 20) },
+  { id: 'perfect', icon: 'star', ar: 'مرحلة كاملة دون خطأ', fr: 'Niveau parfait', en: 'Perfect stage', test: (u) => Object.values(u.completedStages).some((s) => (s.total ? s.best === s.total : s.best === 20)) },
   { id: 'points-1000', icon: 'chart', ar: '1000 نقطة', fr: '1000 points', en: '1000 points', test: (u) => u.points >= 1000 },
   { id: 'points-5000', icon: 'chart', ar: '5000 نقطة', fr: '5000 points', en: '5000 points', test: (u) => u.points >= 5000 },
   { id: 'answered-500', icon: 'bulb', ar: '500 سؤال مجاب', fr: '500 réponses', en: '500 answered', test: (u) => u.answered >= 500 },
@@ -33,7 +33,18 @@ const ICONS = {
   bell: 'M18 16H6c1.5-2 2-4 2-7a4 4 0 0 1 8 0c0 3 .5 5 2 7zM10 20a2 2 0 0 0 4 0', search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
   spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8',
   heart: 'M12 20.5C6 16.5 3 13.3 3 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 9 3.6c0 3.7-3 6.9-9 10.9z', check: 'M4 12.5 9.5 18 20 6.5', x: 'M6 6l12 12M18 6 6 18',
-  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-3.5 4-5 7-5s6 1.5 7 5M17 11a4 4 0 0 0-2-7.5M22 21c-.7-2.8-2.3-4.3-4.5-4.8',
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
+  brain: 'M9 4a3 3 0 0 0-3 3 3.5 3.5 0 0 0-1 6.8V17a3 3 0 0 0 3 3h1V4zM15 4a3 3 0 0 1 3 3 3.5 3.5 0 0 1 1 6.8V17a3 3 0 0 1-3 3h-1V4zM9 9h6M9 14h6',
+  database: 'M12 3c4.4 0 8 1.1 8 2.5S16.4 8 12 8 4 6.9 4 5.5 7.6 3 12 3zM4 5.5V12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5.5M4 12v6.5c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V12',
+  shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4',
+  rocket: 'M12 2c3 2 5 6 5 10l-5 5-5-5c0-4 2-8 5-10zM12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 12l-3 1 2 4M17 12l3 1-2 4M12 17v5',
+  pulse: 'M3 12h4l2.5-6 4 12 2.5-6H21',
+  leaf: 'M5 19C5 10 12 4 20 4c0 8-5 15-14 15M5 19c3-6 7-10 11-12',
+  languages: 'M4 6h9M8.5 4v2c0 4-2.5 7.5-5.5 9.5M6 9c1.5 3 4.5 5.5 8 6.5M13 20l4.5-9L22 20M14.8 16.5h5.4',
+  calendar: 'M5 5h14v15H5zM5 10h14M8 3v4M16 3v4',
+  sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4',
+  download: 'M12 3v12M6 10l6 6 6-6M4 21h16',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-3.5 4-5 7-5s6 1.5 7 5M17 11a4 4 0 0 0-2-7.5M22 21c-.7-2.8-2.3-4.3-4.5-4.8',
 };
 const Icon = ({ name, size = 22 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name] || ICONS.star} /></svg>);
 export const Logo = ({ size = 44 }) => (
@@ -103,8 +114,8 @@ export default function App() {
   function finishQuiz(q, answers) {
     const correct = answers.filter((a, i) => a === q.questions[i].correct).length;
     const total = q.questions.length; const pct = Math.round((correct / total) * 100);
-    let points = correct * 5; const notes = [];
-    const isStage = q.mode === 'stage'; const passed = isStage ? pct >= 80 : null;
+    const isStage = q.mode === 'stage';
+    let points = correct * (isStage ? 10 : 5); const notes = []; const passed = isStage ? pct >= 80 : null;
     if (isStage && correct === total) { points += 50; notes.push('مكافأة مرحلة كاملة دون خطأ: +50'); }
     setDb((d) => {
       const users = d.users.map((u) => {
@@ -114,7 +125,7 @@ export default function App() {
         q.questions.forEach((qq, i) => { const cs = nu.catStats[qq.category] || { a: 0, c: 0 }; cs.a++; if (answers[i] === qq.correct) cs.c++; nu.catStats[qq.category] = cs; });
         if (isStage && passed) {
           const prev = nu.completedStages[q.stage];
-          nu.completedStages[q.stage] = { best: Math.max(prev?.best || 0, correct), at: Date.now() };
+          nu.completedStages[q.stage] = { best: Math.max(prev?.best || 0, correct), total: (prev && prev.best > correct) ? (prev.total || 20) : total, at: Date.now() };
           if (q.stage >= nu.currentStage && q.stage < 100) nu.currentStage = q.stage + 1;
           if (q.stage % 10 === 0 && !prev) { nu.points += 100; points += 100; notes.push('مكافأة إكمال 10 مراحل: +100'); }
           if (q.stage === 100) { nu.master = true; }
@@ -147,7 +158,7 @@ export default function App() {
           <span className="pill gold">{user.points} {T('points')}</span>
           <span className="pill">{levelOf(user.points, user.master).names[lang]}</span>
           <button className="icon-btn" onClick={() => setView('notifications')} aria-label={T('notifications')}><Icon name="bell" />{unread > 0 && <em className="dot">{unread}</em>}</button>
-          <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={T('theme')}>{theme === 'dark' ? '☀' : '☾'}</button>
+          <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={T('theme')}><Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} /></button>
           <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label={T('language')}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
         </div>
       </header>
@@ -189,9 +200,9 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
       <span className="pill">{user.points} {T('points')}</span><span className="pill">{levelOf(user.points, user.master).names[lang]}</span></div>
       <div className="progress"><i style={{ width: done + '%' }} /></div><small>{T('progress')}: {done}%</small>
       <div className="row"><button className="btn gold big" onClick={() => { const s = Math.min(user.currentStage, 100); const tier = tierOfStage(s);
-        startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 20, diffRange: tier.diff }); }}>{T('continueChallenge')}</button>
+        startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 10, diffRange: tier.diff }); }}>{T('continueChallenge')}</button>
       <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
-      <a className="btn" href="https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk">تحميل تطبيق أندرويد (APK)</a></div></div></section>
+      <a className="btn" href="https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk"><Icon name="download" size={18} /> تحميل تطبيق أندرويد (APK)</a></div></div></section>
     <section className="grid2">
       <div className="card"><h3><Icon name="star" /> {T('questionOfDay')}</h3>{qotd && <><p>{qotd.text}</p>
         <button className="btn gold" onClick={() => startQuiz({ mode: 'qotd', title: T('questionOfDay'), questions: [qotd] })}>{T('start')}</button></>}</div>
@@ -203,7 +214,7 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
     <h2>{T('categories')}</h2>
     <section className="cat-grid">{CATEGORIES.map((c) => (
       <button key={c.id} className="cat-card" style={{ '--c': c.color }} onClick={() => setView('categories')}>
-        <Icon name={c.icon} size={30} /><b>{c.names[lang]}</b><small>{(stats.byCat[c.id] || 0).toLocaleString()} {T('questions')}</small></button>))}</section>
+        <span className="cat-ico"><Icon name={c.icon} size={28} /></span><b>{c.names[lang]}</b><small>{(stats.byCat[c.id] || 0).toLocaleString()} {T('questions')}</small></button>))}</section>
     <section className="grid2">
       <div className="card"><h3>{T('randomTests')} / {T('competitions')}</h3><div className="row wrap">
         {[10, 20, 50, 100].map((n) => <button key={n} className="btn" onClick={() => startQuiz({ mode: 'random', title: `${T('random')} ${n}`, count: n })}>{n} {T('questions')}</button>)}
@@ -222,19 +233,30 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
   </div>);
 }
 
+const starsOf = (c) => { if (!c) return 0; const r = c.best / (c.total || 20); return r >= 1 ? 3 : r >= 0.9 ? 2 : r >= 0.8 ? 1 : 0; };
 function Stages({ user, T, lang, startQuiz }) {
   const done = Object.keys(user.completedStages).length;
-  return (<div className="page"><h1>{T('stageMap')}</h1>
-    <div className="progress"><i style={{ width: done + '%' }} /></div><p>{T('progress')}: {done}% — {done}/100</p>
-    {TIERS.map((tier) => (<section key={tier.from}><h2>{tier.from}–{tier.to} · {tier.names[lang]}</h2>
+  const totalStars = Object.values(user.completedStages).reduce((n, c) => n + starsOf(c), 0);
+  const note = { ar: 'كل مرحلة: 10 أسئلة من مجالات مختلفة، النجاح بـ 8/10 على الأقل، 10 نقاط لكل إجابة صحيحة (المرحلة الكاملة = 100 نقطة + مكافأة). النجوم: 8/10 نجمة، 9/10 نجمتان، 10/10 ثلاث نجوم. المرحلة 100 تمنح لقب VISION ELITE MASTER وشهادة رقمية.',
+    fr: 'Chaque niveau : 10 questions de catégories variées, réussite dès 8/10, 10 points par bonne réponse (niveau parfait = 100 points + bonus). Étoiles : 8/10, 9/10, 10/10. Le niveau 100 donne le titre VISION ELITE MASTER et un certificat.',
+    en: 'Each stage: 10 questions from mixed categories, pass with 8/10, 10 points per correct answer (perfect stage = 100 points + bonus). Stars: 8/10, 9/10, 10/10. Stage 100 grants the VISION ELITE MASTER title and a digital certificate.' }[lang];
+  return (<div className="page"><h1><Icon name="map" /> {T('stageMap')}</h1>
+    <div className="progress"><i style={{ width: done + '%' }} /></div>
+    <p>{T('progress')}: {done}% — {done}/100 · <span className="gold-text"><Icon name="star" size={16} /> {totalStars}/300</span></p>
+    {TIERS.map((tier) => (<section key={tier.from} className="tier-block">
+      <h2 className="tier-head"><Icon name={tier.from >= 91 ? 'crown' : tier.from >= 51 ? 'target' : 'flag'} size={20} /> {T('stages')} {tier.from}–{tier.to} · {tier.names[lang]}</h2>
       <div className="stage-grid">{Array.from({ length: 10 }, (_, i) => tier.from + i).map((s) => {
         const completed = user.completedStages[s]; const current = s === user.currentStage && !user.master; const locked = s > user.currentStage && !completed;
+        const stars = starsOf(completed);
         return (<button key={s} disabled={locked} className={`stage ${completed ? 'done' : ''} ${current ? 'current' : ''} ${locked ? 'locked' : ''}`}
-          onClick={() => startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s} — ${tier.names[lang]}`, count: 20, diffRange: tier.diff })}>
-          {locked ? <Icon name="lock" size={18} /> : completed ? <Icon name="check" size={18} /> : null}<b>{s}</b>
-          <small>{completed ? `${completed.best}/20` : locked ? T('locked') : tier.names[lang]}</small>
+          onClick={() => startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s} — ${tier.names[lang]}`, count: 10, diffRange: tier.diff })}>
+          <span className="stage-ico">{locked ? <Icon name="lock" size={18} /> : completed ? <Icon name="check" size={18} /> : current ? <Icon name="play" size={18} /> : <Icon name="star" size={18} />}</span><b>{s}</b>
+          {completed
+            ? <span className="stars">{[1, 2, 3].map((n) => <Icon key={n} name="star" size={14} />).map((el, i) => <span key={i} className={i < stars ? 'star-on' : 'star-off'}>{el}</span>)}</span>
+            : <small>{locked ? T('locked') : current ? T('start') : tier.names[lang]}</small>}
+          {completed && <small>{completed.best}/{completed.total || 20}</small>}
           {s % 10 === 0 && <small className="gold-text">+100</small>}</button>); })}</div></section>))}
-    <p className="muted">كل مرحلة: 20 سؤالاً من مجالات مختلفة، النجاح بـ 80% على الأقل، 5 نقاط لكل إجابة صحيحة. المرحلة 100 تمنح لقب VISION ELITE MASTER وشهادة رقمية.</p>
+    <p className="muted">{note}</p>
   </div>);
 }
 
@@ -273,8 +295,8 @@ function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, update
         <p className="ok">{quiz.correct > ch.score ? `${T('winner')}: ${user.name}` : quiz.correct < ch.score ? `${T('winner')}: ${ch.from}` : 'تعادل!'}</p></div>}
       {quiz.mode === 'stage' && quiz.stage === 100 && quiz.passed && <Certificate user={user} score={quiz.correct} T={T} />}
       <div className="row wrap center-row">
-        {quiz.mode === 'stage' && !quiz.passed && <button className="btn gold" onClick={() => { const tier = tierOfStage(quiz.stage); startQuiz({ mode: 'stage', stage: quiz.stage, title: quiz.title, count: 20, diffRange: tier.diff }); }}>{T('retry')}</button>}
-        {quiz.mode === 'stage' && quiz.passed && quiz.stage < 100 && <button className="btn gold" onClick={() => { const s = quiz.stage + 1; startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 20, diffRange: tierOfStage(s).diff }); }}>{T('next')}: {quiz.stage + 1}</button>}
+        {quiz.mode === 'stage' && !quiz.passed && <button className="btn gold" onClick={() => { const tier = tierOfStage(quiz.stage); startQuiz({ mode: 'stage', stage: quiz.stage, title: quiz.title, count: 10, diffRange: tier.diff }); }}>{T('retry')}</button>}
+        {quiz.mode === 'stage' && quiz.passed && quiz.stage < 100 && <button className="btn gold" onClick={() => { const s = quiz.stage + 1; startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 10, diffRange: tierOfStage(s).diff }); }}>{T('next')}: {quiz.stage + 1}</button>}
         <button className="btn" onClick={() => setView('home')}>{T('home')}</button>
         <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
       </div></div>
@@ -323,7 +345,7 @@ function Certificate({ user, score, T }) {
     x.fillStyle = '#fff'; x.font = '36px Georgia'; x.fillText('Certificate of Mastery — شهادة إتمام', 600, 250);
     x.font = 'bold 72px Georgia'; x.fillText(user.name, 600, 400);
     x.font = '34px Georgia'; x.fillText('VISION ELITE MASTER', 600, 500);
-    x.font = '28px Georgia'; x.fillText(`Stage 100 score: ${score}/20 · ${new Date().toLocaleDateString()}`, 600, 590);
+    x.font = '28px Georgia'; x.fillText(`Stage 100 score: ${score}/10 · ${new Date().toLocaleDateString()}`, 600, 590);
     x.fillText('Completed all 100 stages of knowledge', 600, 660);
   }, [user.name, score]);
   return (<div><canvas ref={ref} width="1200" height="800" className="cert" />
@@ -386,9 +408,10 @@ function Categories({ T, lang, stats, startQuiz, bank }) {
   return (<div className="page"><h1>{T('categories')}</h1>
     {CATEGORIES.map((c) => { const subs = {}; bank.filter((q) => q.category === c.id).forEach((q) => { subs[q.subcategory] = (subs[q.subcategory] || 0) + 1; });
       return (<div key={c.id} className="card">
-        <div className="row space"><h3 style={{ color: c.color }}><Icon name={c.icon} /> {c.names[lang]} <small className="muted">({(stats.byCat[c.id] || 0).toLocaleString()})</small></h3>
+        <div className="row space"><h3 style={{ color: c.color }}><span className="cat-ico small-ico"><Icon name={c.icon} size={20} /></span> {c.names[lang]} <small className="muted">({(stats.byCat[c.id] || 0).toLocaleString()})</small></h3>
           <div className="row"><button className="btn gold small" onClick={() => startQuiz({ mode: 'category', title: c.names[lang], count: 20, category: c.id })}>{T('start')} 20</button>
           <button className="btn ghost small" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? '−' : '+'}</button></div></div>
+        {c.desc && <p className="muted small">{c.desc[lang]}</p>}
         {open === c.id && <div className="sub-list">{c.subs.map((s) => <span key={s} className="pill">{s}: {subs[s] || 0}</span>)}</div>}
       </div>); })}
   </div>);
@@ -550,7 +573,7 @@ function Profile({ T, lang, user, bank, updateUser, say, startQuiz }) {
         <div><b>{user.answered ? Math.round((user.correct / user.answered) * 100) : 0}%</b><small>{T('successRate')}</small></div>
         <div><b>{Object.keys(user.completedStages).length}/100</b><small>{T('stages')}</small></div>
       </div>
-      {user.master && <Certificate user={user} score={user.completedStages[100]?.best || 20} T={T} />}
+      {user.master && <Certificate user={user} score={user.completedStages[100]?.best || 10} T={T} />}
     </section>
     <section className="card"><h3>{T('badges')}</h3><div className="badge-grid">
       {BADGES.map((b) => (<div key={b.id} className={`badge ${user.badges.includes(b.id) ? 'earned' : 'locked-badge'}`}>

@@ -1,6 +1,8 @@
 // Deterministic question generation from verified datasets (correct by construction).
 import { COUNTRIES, CONTINENTS, ELEMENTS, WILAYAS, SURAHS, PLANETS } from './datasets.js';
 import { extraQuestions } from './generators2.js';
+import { extraQuestions3 } from './generators3.js';
+import { extraQuestions4 } from './generators4.js';
 
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 export function shuffle(arr, rand) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -185,6 +187,6 @@ function mathQuestions() {
 
 let cache = null;
 export function generatedQuestions() {
-  if (!cache) cache = [...countryQuestions(), ...elementQuestions(), ...wilayaQuestions(), ...surahQuestions(), ...planetQuestions(), ...mathQuestions(), ...extraQuestions()];
+  if (!cache) cache = [...countryQuestions(), ...elementQuestions(), ...wilayaQuestions(), ...surahQuestions(), ...planetQuestions(), ...mathQuestions(), ...extraQuestions(), ...extraQuestions3(), ...extraQuestions4()];
   return cache;
 }

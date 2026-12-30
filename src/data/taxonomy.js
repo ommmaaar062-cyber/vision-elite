@@ -1,4 +1,4 @@
-// VISION ELITE — full taxonomy (11 main categories, all subcategories from the spec)
+// VISION ELITE — full taxonomy (18 main categories: original 11 + AI, data, cyber, space, health, environment, languages)
 export const CATEGORIES = [
   { id: 'islam', icon: 'moon', color: '#0e7c5b', names: { ar: 'الدين الإسلامي', fr: 'Islam', en: 'Islam' },
     subs: ['القرآن الكريم','علوم القرآن','تفسير القرآن الكريم','الحديث النبوي','السيرة النبوية','الأنبياء والرسل','الصحابة والتابعون','الفقه الإسلامي','العقيدة والتوحيد','التاريخ الإسلامي','العلماء والأئمة','الأخلاق الإسلامية','العبادات','المعاملات','قصص الأنبياء'] },
@@ -22,6 +22,21 @@ export const CATEGORIES = [
     subs: ['السينما','الأدب','الروايات','المسرح','الرسم','التصميم','الموسيقى','الألعاب الإلكترونية','الشخصيات الفنية','الثقافة الشعبية'] },
   { id: 'algeria', icon: 'flag', color: '#006233', names: { ar: 'الجزائر والعالم العربي', fr: "Algérie et monde arabe", en: 'Algeria & Arab World' },
     subs: ['الولايات الجزائرية','تاريخ الجزائر','الشخصيات الجزائرية','الثقافة الجزائرية','العادات والتقاليد','الاقتصاد الجزائري','المعالم السياحية الجزائرية','الدول العربية','التاريخ العربي','إفريقيا والعالم العربي'] },
+  { id: 'ai', icon: 'brain', color: '#7b1fa2', names: { ar: 'الذكاء الاصطناعي', fr: 'Intelligence artificielle', en: 'Artificial Intelligence' },
+    subs: ['مفاهيم الذكاء الاصطناعي','التعلم الآلي','التعلم العميق والشبكات العصبية','معالجة اللغة الطبيعية','الرؤية الحاسوبية','النماذج اللغوية الكبيرة','الروبوتات الذكية','أخلاقيات الذكاء الاصطناعي','تطبيقات الذكاء الاصطناعي'] },
+  { id: 'data', icon: 'database', color: '#00695c', names: { ar: 'علوم البيانات والإحصاء', fr: 'Données et statistiques', en: 'Data Science & Statistics' },
+    subs: ['الإحصاء الوصفي','الاحتمالات','تصوير البيانات','قواعد البيانات','البيانات الضخمة','تحليل البيانات'] },
+  { id: 'cyber', icon: 'shield', color: '#283593', names: { ar: 'الأمن السيبراني', fr: 'Cybersécurité', en: 'Cybersecurity' },
+    subs: ['كلمات المرور والتشفير','الشبكات والحماية','الهجمات السيبرانية','الخصوصية والأمن الرقمي'] },
+  { id: 'space', icon: 'rocket', color: '#4527a0', names: { ar: 'الفضاء وعلم الفلك', fr: 'Espace et astronomie', en: 'Space & Astronomy' },
+    subs: ['الكواكب والمجموعة الشمسية','النجوم والمجرات','رحلات الفضاء','التلسكوبات والمراصد','القمر والكسوف والخسوف'] },
+  { id: 'health', icon: 'pulse', color: '#c2185b', names: { ar: 'الصحة والطب', fr: 'Santé et médecine', en: 'Health & Medicine' },
+    desc: { ar: 'ثقافة صحية عامة فقط، ليست نصيحة طبية.', fr: 'Culture santé générale, pas un avis médical.', en: 'General health culture only, not medical advice.' },
+    subs: ['جسم الإنسان','التغذية الصحية','الوقاية والنظافة','الرياضة والصحة','الصحة النفسية'] },
+  { id: 'environment', icon: 'leaf', color: '#2e7d32', names: { ar: 'البيئة والطاقة', fr: 'Environnement et énergie', en: 'Environment & Energy' },
+    subs: ['المناخ والطقس','الطاقات المتجددة','إعادة التدوير','حماية الطبيعة','الماء والبيئة'] },
+  { id: 'languages', icon: 'languages', color: '#ef6c00', names: { ar: 'اللغات واللسانيات', fr: 'Langues et linguistique', en: 'Languages & Linguistics' },
+    subs: ['لغات العالم','القواعد العربية','مفردات ومعانٍ','الخط والكتابة','عائلات اللغات'] },
 ];
 export const catById = Object.fromEntries(CATEGORIES.map((c) => [c.id, c]));
 export const TIERS = [

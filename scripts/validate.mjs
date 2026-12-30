@@ -6,11 +6,11 @@ const curated = readdirSync(new URL('../src/data/curated/', import.meta.url))
   .filter((f) => f.endsWith('.json'))
   .flatMap((f) => JSON.parse(readFileSync(new URL('../src/data/curated/' + f, import.meta.url), 'utf8')));
 const generated = generatedQuestions();
-const seen = new Set(); const bank = [];
+const seen = new Set(); const seenIds = new Set(); const bank = [];
 for (const q of [...curated, ...generated]) {
   const key = q.text.trim().toLowerCase().replace(/\s+/g, ' ') + '|' + (q.lang || 'ar');
-  if (seen.has(key) || bank.some((x) => x.id === q.id)) continue;
-  seen.add(key); bank.push(q);
+  if (seen.has(key) || seenIds.has(q.id)) continue;
+  seen.add(key); seenIds.add(q.id); bank.push(q);
 }
 const errors = []; const ids = new Set();
 for (const q of bank) {
