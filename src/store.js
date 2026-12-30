@@ -1,10 +1,11 @@
 // Local-first storage: automatic local profile (NO login), progress, results, notifications in localStorage; PDFs in IndexedDB.
+import { ensureUserExtras, defaultSettings } from './features.js';
 const KEY = 'vision-elite-v1';
 const emptyDb = () => ({ users: [], session: null, customQuestions: [], unpublished: [], reviewQueue: [], reports: [], notifications: [], challenges: [] });
 export function guestProfile() {
   return { id: uid(), name: 'زائر', email: '', role: 'admin', suspended: false, avatar: null,
     createdAt: Date.now(), points: 0, currentStage: 1, completedStages: {}, answered: 0, correct: 0, wrong: 0,
-    favorites: [], history: [], badges: [], master: false, catStats: {}, challengeHistory: [] };
+    favorites: [], history: [], badges: [], master: false, catStats: {}, challengeHistory: [], daily: {}, bestStreak: 0, reviewDeck: {}, totalTimeSec: 0, flashSeen: 0, settings: defaultSettings() };
 }
 // No-login migration: keep any existing account's progress as the local profile;
 // otherwise create a fresh guest profile (admin, so the admin panel is reachable).
@@ -14,6 +15,7 @@ export function ensureProfile(db) {
   if (!profile) { profile = guestProfile(); db.users = [profile]; }
   profile.role = 'admin'; profile.suspended = false;
   if (!profile.name) profile.name = 'زائر';
+  db.users.forEach(ensureUserExtras); // v1.2 migration: streak/review/settings defaults, progress untouched
   db.session = profile.id;
   return db;
 }

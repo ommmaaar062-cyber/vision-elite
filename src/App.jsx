@@ -5,6 +5,7 @@ import { REFERENCES } from './data/references.js';
 import { rng, shuffle } from './data/generators.js';
 import { t } from './i18n.js';
 import { loadDb, saveDb, uid, notify, idbPut, idbAll, idbDelete, supabaseConfigured } from './store.js';
+import { AVATARS, ACCENTS, dayKey, lastNDays, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, fiftyFifty, hintFor, freshLifelines } from './features.js';
 
 const BADGES = [
   { id: 'first-stage', icon: 'flag', ar: 'أول مرحلة', fr: 'Premier niveau', en: 'First stage', test: (u) => Object.keys(u.completedStages).length >= 1 },
@@ -17,6 +18,10 @@ const BADGES = [
   { id: 'points-5000', icon: 'chart', ar: '5000 نقطة', fr: '5000 points', en: '5000 points', test: (u) => u.points >= 5000 },
   { id: 'answered-500', icon: 'bulb', ar: '500 سؤال مجاب', fr: '500 réponses', en: '500 answered', test: (u) => u.answered >= 500 },
   { id: 'answered-2000', icon: 'bulb', ar: '2000 سؤال مجاب', fr: '2000 réponses', en: '2000 answered', test: (u) => u.answered >= 2000 },
+  { id: 'streak-3', icon: 'flame', ar: 'سلسلة 3 أيام', fr: 'Série de 3 jours', en: '3-day streak', test: (u) => (u.bestStreak || 0) >= 3 },
+  { id: 'streak-7', icon: 'flame', ar: 'سلسلة 7 أيام', fr: 'Série de 7 jours', en: '7-day streak', test: (u) => (u.bestStreak || 0) >= 7 },
+  { id: 'streak-14', icon: 'flame', ar: 'سلسلة 14 يوماً', fr: 'Série de 14 jours', en: '14-day streak', test: (u) => (u.bestStreak || 0) >= 14 },
+  { id: 'streak-30', icon: 'flame', ar: 'سلسلة 30 يوماً', fr: 'Série de 30 jours', en: '30-day streak', test: (u) => (u.bestStreak || 0) >= 30 },
   { id: 'master', icon: 'crown', ar: 'VISION ELITE MASTER', fr: 'VISION ELITE MASTER', en: 'VISION ELITE MASTER', test: (u) => u.master },
 ];
 const ICONS = {
@@ -44,7 +49,14 @@ const ICONS = {
   calendar: 'M5 5h14v15H5zM5 10h14M8 3v4M16 3v4',
   sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4',
   download: 'M12 3v12M6 10l6 6 6-6M4 21h16',
-  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-3.5 4-5 7-5s6 1.5 7 5M17 11a4 4 0 0 0-2-7.5M22 21c-.7-2.8-2.3-4.3-4.5-4.8',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  flame: 'M12 3c1 3-2 4.5-2 7a2 2 0 0 0 4 0c0-1-.5-2-1-3 2.5 1.5 4 4 4 7a5 5 0 0 1-10 0c0-4 3-6 5-11z',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+  refresh: 'M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5',
+  share: 'M12 15V3M7 8l5-5 5 5M5 13v8h14v-8',
+  skip: 'M5 5l8 7-8 7zM14 5l8 7-8 7z',
+  half: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18',
+  vibrate: 'M8 3h8v18H8zM3 8c-1 2.7-1 5.3 0 8M21 8c1 2.7 1 5.3 0 8', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-3.5 4-5 7-5s6 1.5 7 5M17 11a4 4 0 0 0-2-7.5M22 21c-.7-2.8-2.3-4.3-4.5-4.8',
 };
 const Icon = ({ name, size = 22 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name] || ICONS.star} /></svg>);
 export const Logo = ({ size = 44 }) => (
@@ -55,7 +67,39 @@ export const Logo = ({ size = 44 }) => (
     <circle cx="32" cy="40" r="7" fill="none" stroke="#d4af37" strokeWidth="3" /><circle cx="32" cy="40" r="3" fill="#d4af37" />
   </svg>);
 
-function beep(ok, enabled) { if (!enabled) return; try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.value = ok ? 880 : 220; o.type = 'sine'; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.18); } catch {} }
+let _audioCtx = null;
+function beep(ok, enabled) { if (!enabled) return; try {
+  _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (_audioCtx.state === 'suspended') _audioCtx.resume();
+  const notes = ok ? [880, 1318] : [220, 165];
+  notes.forEach((f, i) => { const o = _audioCtx.createOscillator(); const g = _audioCtx.createGain();
+    o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.08, _audioCtx.currentTime + i * 0.12);
+    g.gain.exponentialRampToValueAtTime(0.001, _audioCtx.currentTime + i * 0.12 + 0.22);
+    o.connect(g); g.connect(_audioCtx.destination); o.start(_audioCtx.currentTime + i * 0.12); o.stop(_audioCtx.currentTime + i * 0.12 + 0.24); });
+} catch {} }
+const buzz = (pattern, enabled) => { if (enabled && navigator.vibrate) { try { navigator.vibrate(pattern); } catch {} } };
+function AvatarView({ user, size = 40 }) {
+  if (user.avatar) return <img src={user.avatar} alt="" className="avatar" style={{ width: size, height: size }} />;
+  const st = user.settings || {};
+  return (<span className="avatar-icon" style={{ width: size, height: size, background: st.avatarColor || '#d4af37' }} aria-label="avatar">
+    <Icon name={st.avatarIcon || 'crown'} size={Math.round(size * 0.58)} /></span>);
+}
+function Confetti() {
+  const ref = useRef(null);
+  useEffect(() => { const c = ref.current; if (!c) return; const x = c.getContext('2d');
+    c.width = innerWidth; c.height = innerHeight;
+    const colors = ['#d4af37', '#2ecc71', '#4fc3f7', '#ec407a', '#b388ff', '#ffffff'];
+    const parts = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4,
+      w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2.4 + Math.random() * 3.4, vx: -1.6 + Math.random() * 3.2,
+      rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24, color: colors[(Math.random() * colors.length) | 0] }));
+    let raf; const t0 = performance.now();
+    const tick = (t) => { x.clearRect(0, 0, c.width, c.height);
+      for (const p of parts) { p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.fillStyle = p.color; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
+      if (t - t0 < 3200) raf = requestAnimationFrame(tick); else x.clearRect(0, 0, c.width, c.height); };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, []);
+  return <canvas ref={ref} className="confetti" aria-hidden="true" />;
+}
 const seedFromStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 function pickQuestions(bank, { count, lang, category, diffRange, seed }) {
   const rand = rng(seed || Math.floor(Math.random() * 1e9));
@@ -88,6 +132,7 @@ export default function App() {
   const [quiz, setQuiz] = useState(null);
   const [toast, setToast] = useState('');
   const [pendingChallenge, setPendingChallenge] = useState(null);
+  const [flashCat, setFlashCat] = useState('');
   const T = (k) => t(lang, k);
   const user = db.users.find((u) => u.id === db.session) || null;
   const bank = useMemo(() => buildBank(db.customQuestions, db.unpublished), [db.customQuestions, db.unpublished]);
@@ -97,6 +142,8 @@ export default function App() {
   useEffect(() => { localStorage.setItem('ve-lang', lang); document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, [lang]);
   useEffect(() => { localStorage.setItem('ve-theme', theme); document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { localStorage.setItem('ve-sound', sound ? '1' : '0'); }, [sound]);
+  useEffect(() => { document.documentElement.dataset.accent = user?.settings?.accent || 'gold';
+    document.documentElement.dataset.fontsize = user?.settings?.fontSize || 'm'; }, [user?.settings?.accent, user?.settings?.fontSize]);
   useEffect(() => { const p = new URLSearchParams(location.search).get('challenge');
     if (p) { try { setPendingChallenge(JSON.parse(decodeURIComponent(escape(atob(p))))); } catch {} } }, []);
   const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3500); };
@@ -108,7 +155,7 @@ export default function App() {
   function startQuiz(cfg) {
     const questions = cfg.questions || pickQuestions(bank, { count: cfg.count || 10, lang, category: cfg.category, diffRange: cfg.diffRange, seed: cfg.seed });
     if (!questions.length) { say('لا توجد أسئلة كافية'); return; }
-    setQuiz({ ...cfg, questions, idx: 0, answers: [], picked: null, startedAt: Date.now(), timeLeft: cfg.timerPerQ || null, finished: false });
+    setQuiz({ ...cfg, questions, idx: 0, answers: [], picked: null, startedAt: Date.now(), timeLeft: cfg.timerPerQ || null, finished: false, lifelines: freshLifelines(), lifelineUsed: [], removed: [], hintShown: false });
     setView('quiz');
   }
   function finishQuiz(q, answers) {
@@ -130,7 +177,16 @@ export default function App() {
           if (q.stage % 10 === 0 && !prev) { nu.points += 100; points += 100; notes.push('مكافأة إكمال 10 مراحل: +100'); }
           if (q.stage === 100) { nu.master = true; }
         }
-        nu.history.unshift({ at: Date.now(), mode: q.mode, title: q.title, correct, total, points });
+        const durSec = Math.max(0, Math.round((Date.now() - (q.startedAt || Date.now())) / 1000));
+        nu.totalTimeSec = (nu.totalTimeSec || 0) + durSec;
+        let deck = nu.reviewDeck || {};
+        q.questions.forEach((qq, i) => { if (q.mode === 'review') deck = reviewGrade(deck, qq.id, answers[i] === qq.correct);
+          else if (answers[i] !== qq.correct) deck = reviewAdd(deck, qq.id); });
+        nu.reviewDeck = deck;
+        const act = recordActivity(nu, total, true);
+        if (act.goalJustMet) notes.push(T('goalMet'));
+        if (act.streakMilestone) notes.push(`${T('streak')}: ${act.streak} ${T('days')}`);
+        nu.history.unshift({ at: Date.now(), mode: q.mode, title: q.title, correct, total, points, durationSec: durSec });
         nu.history = nu.history.slice(0, 300);
         if (q.challenge) nu.challengeHistory.unshift({ at: Date.now(), from: q.challenge.from, myScore: correct, theirScore: q.challenge.score, total });
         for (const b of BADGES) if (!nu.badges.includes(b.id) && b.test(nu)) { nu.badges.push(b.id); notes.push('وسام جديد: ' + b[lang]); }
@@ -147,7 +203,7 @@ export default function App() {
 
   const myNotifs = db.notifications.filter((n) => n.userId === user.id);
   const unread = myNotifs.filter((n) => !n.read).length;
-  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
+  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
   if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
 
   return (
@@ -155,6 +211,7 @@ export default function App() {
       <header className="topbar">
         <button className="brand" onClick={() => setView('home')}><Logo size={40} /><span><b>VISION ELITE</b><small>{T('tagline')}</small></span></button>
         <div className="top-actions">
+          <AvatarView user={user} size={34} />
           <span className="pill gold">{user.points} {T('points')}</span>
           <span className="pill">{levelOf(user.points, user.master).names[lang]}</span>
           <button className="icon-btn" onClick={() => setView('notifications')} aria-label={T('notifications')}><Icon name="bell" />{unread > 0 && <em className="dot">{unread}</em>}</button>
@@ -169,10 +226,13 @@ export default function App() {
             startQuiz({ mode: 'challenge', title: T('friendChallenge'), count: c.n, seed: c.seed, category: c.cat || undefined, challenge: c }); }}>{T('start')}</button>
           <button className="btn ghost" onClick={() => setPendingChallenge(null)}>{T('cancel')}</button></div>)}
       <main>
-        {view === 'home' && <Home {...{ user, T, lang, stats, bank, qotd, setView, startQuiz, db }} />}
+        {view === 'home' && <Home {...{ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat }} />}
         {view === 'stages' && <Stages {...{ user, T, lang, startQuiz }} />}
         {view === 'play' && <Play {...{ T, lang, startQuiz, bank, say, user, db, setDb }} />}
-        {view === 'categories' && <Categories {...{ T, lang, stats, startQuiz, bank }} />}
+        {view === 'categories' && <Categories {...{ T, lang, stats, startQuiz, bank, setView, setFlashCat }} />}
+        {view === 'review' && <ReviewDeck {...{ T, lang, user, bank, startQuiz, setView }} />}
+        {view === 'flashcards' && <Flashcards {...{ T, lang, user, bank, updateUser, flashCat, setFlashCat, say }} />}
+        {view === 'stats' && <StatsView {...{ T, lang, user, setView }} />}
         {view === 'leaderboard' && <Leaderboard {...{ T, lang, db, user }} />}
         {view === 'library' && <Library {...{ T, lang, say }} />}
         {view === 'assistant' && <Assistant {...{ T, lang, user, bank, startQuiz, db, setDb, say, setView }} />}
@@ -181,7 +241,7 @@ export default function App() {
         {view === 'settings' && <Settings {...{ T, lang, setLang, theme, setTheme, sound, setSound, db, setDb, user, updateUser, say }} />}
         {view === 'notifications' && <Notifications {...{ T, db, setDb, user, say }} />}
         {view === 'admin' && <Admin {...{ T, lang, db, setDb, user, bank, stats, say }} />}
-        {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, updateUser, db, setDb, say, startQuiz }} />}
+        {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView, user, updateUser, db, setDb, say, startQuiz }} />}
       </main>
       <footer>VISION ELITE © {new Date().getFullYear()} — {stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</footer>
       {toast && <div className="toast">{toast}</div>}
@@ -190,7 +250,13 @@ export default function App() {
 }
 
 
-function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
+function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat }) {
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-12') !== '1');
+  const today = dayKey(); const streak = streakOf(user.daily, today);
+  const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
+  const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
+  const due = dueIds(user.reviewDeck, today).length;
+  const ring = 2 * Math.PI * 30;
   const done = Object.keys(user.completedStages).length;
   const leaders = [...db.users].sort((a, b) => b.points - a.points).slice(0, 5);
   const latest = bank.slice(-6).reverse();
@@ -210,6 +276,32 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
         <p>{T('actualCount')}: <b>{stats.total.toLocaleString()}</b></p>
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
+    </section>
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.2:</b> {T('lifelines')} · {T('streak')} · {T('reviewMistakes')} · {T('flashcards')} · {T('myStats')} · {T('shareResult')}</span>
+      <button className="btn small gold" onClick={() => { localStorage.setItem('ve-whatsnew-12', '1'); setShowNew(false); }}>{T('check') === 'check' ? 'OK' : '✓'}</button></section>}
+    <section className="grid2">
+      <div className="card streak-card">
+        <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>
+          <span className="pill">{T('bestStreak')}: {user.bestStreak || 0}</span></div>
+        <div className="row">
+          <svg width="76" height="76" viewBox="0 0 76 76" className="goal-ring" aria-label={T('dailyGoal')}>
+            <circle cx="38" cy="38" r="30" fill="none" stroke="var(--surface2)" strokeWidth="9" />
+            <circle cx="38" cy="38" r="30" fill="none" stroke="var(--gold)" strokeWidth="9" strokeLinecap="round"
+              strokeDasharray={ring} strokeDashoffset={ring * (1 - goalPct / 100)} transform="rotate(-90 38 38)" />
+            <text x="38" y="43" textAnchor="middle" fill="var(--text)" fontWeight="800" fontSize="15">{goalPct}%</text></svg>
+          <div><p><b>{T('dailyGoal')}:</b> {todayCount} / {goal} {T('questions')}</p>
+            {todayCount >= goal ? <p className="ok">{T('goalMet')}</p> : <p className="muted small">{goal - todayCount} {T('questions')} {T('ofGoal')}</p>}
+            <div className="week-dots">{lastNDays(7, today).map((d) => (
+              <span key={d} title={d} className={`week-dot ${user.daily?.[d]?.quizzes > 0 ? 'on' : ''} ${d === today ? 'today' : ''}`}>{d.slice(8)}</span>))}</div>
+          </div></div>
+      </div>
+      <div className="card"><h3><Icon name="refresh" /> {T('reviewMistakes')}</h3>
+        <p><b className="big-num">{due}</b> {T('dueToday')} · {T('mastery')}: {masteryPct(user.reviewDeck)}%</p>
+        <div className="row wrap">
+          <button className="btn gold" onClick={() => setView('review')}>{T('startReview')}</button>
+          <button className="btn" onClick={() => { setFlashCat(''); setView('flashcards'); }}><Icon name="layers" size={16} /> {T('flashcards')}</button>
+          <button className="btn" onClick={() => setView('stats')}><Icon name="chart" size={16} /> {T('myStats')}</button>
+        </div></div>
     </section>
     <h2>{T('categories')}</h2>
     <section className="cat-grid">{CATEGORIES.map((c) => (
@@ -260,7 +352,10 @@ function Stages({ user, T, lang, startQuiz }) {
   </div>);
 }
 
-function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, updateUser, db, setDb, say, startQuiz }) {
+function Quiz({ quiz, setQuiz, T, lang, sound, vibration, finishQuiz, setView, user, updateUser, db, setDb, say, startQuiz }) {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => { if (quiz.finished) return; const id = setInterval(() => setElapsed(Math.round((Date.now() - quiz.startedAt) / 1000)), 1000); return () => clearInterval(id); }, [quiz.finished, quiz.startedAt]);
+  useEffect(() => { if (quiz.finished && (quiz.passed || quiz.pct === 100)) { buzz([60, 60, 120], vibration); beep(true, sound); } }, [quiz.finished]);
   const q = quiz.questions[quiz.idx];
   useEffect(() => {
     if (quiz.finished || !quiz.timerPerQ) return;
@@ -273,12 +368,47 @@ function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, update
     if (quiz.picked !== null && i !== -1) return;
     const answers = [...quiz.answers, i];
     beep(i === q.correct, sound);
+    buzz(i === q.correct ? 35 : [70, 40, 70], vibration);
     if (quiz.suddenDeath && i !== q.correct) { finishQuiz(quiz, answers); return; }
     setQuiz({ ...quiz, picked: i, answers });
   }
   function next() {
     if (quiz.idx + 1 >= quiz.questions.length) finishQuiz(quiz, quiz.answers);
-    else setQuiz({ ...quiz, idx: quiz.idx + 1, picked: null, timeLeft: quiz.timerPerQ || null });
+    else setQuiz({ ...quiz, idx: quiz.idx + 1, picked: null, timeLeft: quiz.timerPerQ || null, removed: [], hintShown: false });
+  }
+  const L = quiz.lifelines || freshLifelines();
+  function useLifeline(kind) {
+    if (quiz.picked !== null || !L[kind]) return;
+    const lifelines = { ...L, [kind]: L[kind] - 1 };
+    const lifelineUsed = [...(quiz.lifelineUsed || []), kind];
+    if (kind === 'fifty') setQuiz({ ...quiz, lifelines, lifelineUsed, removed: fiftyFifty(q) });
+    else if (kind === 'hint') setQuiz({ ...quiz, lifelines, lifelineUsed, hintShown: true });
+    else if (kind === 'time') setQuiz({ ...quiz, lifelines, lifelineUsed, timeLeft: (quiz.timeLeft || 0) + 15 });
+    else if (kind === 'skip') {
+      const answers = [...quiz.answers, -2]; buzz(50, vibration);
+      const nq = { ...quiz, lifelines, lifelineUsed, answers };
+      if (quiz.suddenDeath || quiz.idx + 1 >= quiz.questions.length) finishQuiz(nq, answers);
+      else setQuiz({ ...nq, idx: quiz.idx + 1, picked: null, timeLeft: quiz.timerPerQ || null, removed: [], hintShown: false });
+    }
+  }
+  async function shareResult() {
+    const c = document.createElement('canvas'); c.width = 1200; c.height = 630; const x = c.getContext('2d');
+    const grad = x.createLinearGradient(0, 0, 1200, 630); grad.addColorStop(0, '#0a1f44'); grad.addColorStop(1, '#10295c');
+    x.fillStyle = grad; x.fillRect(0, 0, 1200, 630);
+    x.strokeStyle = '#d4af37'; x.lineWidth = 6; x.strokeRect(28, 28, 1144, 574);
+    x.textAlign = 'center'; x.fillStyle = '#d4af37'; x.font = 'bold 58px Georgia'; x.fillText('VISION ELITE', 600, 130);
+    x.fillStyle = '#fff'; x.font = '34px Georgia'; x.fillText(quiz.title || '', 600, 205);
+    x.font = 'bold 120px Georgia'; x.fillText(`${quiz.correct}/${quiz.questions.length}`, 600, 360);
+    x.font = '40px Georgia'; x.fillStyle = '#d4af37';
+    const stars = quiz.mode === 'stage' ? '★'.repeat(quiz.pct >= 100 ? 3 : quiz.pct >= 90 ? 2 : quiz.pct >= 80 ? 1 : 0) : '';
+    x.fillText(`${stars}  +${quiz.points} ${T('points')}  ·  ${quiz.pct}%`, 600, 450);
+    x.fillStyle = '#fff'; x.font = '32px Georgia'; x.fillText(user.name, 600, 525);
+    x.font = '24px Georgia'; x.fillStyle = '#a9b6d3';
+    x.fillText('ommmaaar062-cyber.github.io/vision-elite', 600, 575);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const file = new File([blob], 'vision-elite-result.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'VISION ELITE' }); return; } catch {} }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vision-elite-result.png'; a.click();
   }
   function report(reason) {
     setDb((d) => ({ ...d, reports: [{ id: uid(), qid: q.id, text: q.text, reason, by: user.name, at: Date.now(), status: 'open' }, ...d.reports] }));
@@ -286,8 +416,11 @@ function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, update
   }
   if (quiz.finished) {
     const ch = quiz.challenge;
-    return (<div className="page"><div className="card center">
+    return (<div className="page">{(quiz.passed || quiz.pct === 100 || quiz.notes?.some((n) => n.includes('وسام') || n.includes('badge') || n.includes('Badge'))) && <Confetti />}
+      {(quiz.notes || []).length > 0 && <div className="achievement-toast"><Icon name="trophy" size={20} /> {quiz.notes[0]}</div>}
+      <div className="card center">
       <h1>{T('result')}: {quiz.correct}/{quiz.questions.length} ({quiz.pct}%)</h1>
+      {(quiz.lifelineUsed || []).length > 0 && <p className="muted small">{T('lifelineUsed')}: {quiz.lifelineUsed.map((k) => T(k === 'fifty' ? 'fifty' : k === 'time' ? 'extraTime' : k)).join(' · ')}</p>}
       <p className="big-points">+{quiz.points} {T('points')}</p>
       {quiz.mode === 'stage' && <p className={quiz.passed ? 'ok' : 'bad'}>{quiz.passed ? T('passed') : T('failed')}</p>}
       {quiz.notes?.map((n, i) => <p key={i} className="gold-text">{n}</p>)}
@@ -297,6 +430,7 @@ function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, update
       <div className="row wrap center-row">
         {quiz.mode === 'stage' && !quiz.passed && <button className="btn gold" onClick={() => { const tier = tierOfStage(quiz.stage); startQuiz({ mode: 'stage', stage: quiz.stage, title: quiz.title, count: 10, diffRange: tier.diff }); }}>{T('retry')}</button>}
         {quiz.mode === 'stage' && quiz.passed && quiz.stage < 100 && <button className="btn gold" onClick={() => { const s = quiz.stage + 1; startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 10, diffRange: tierOfStage(s).diff }); }}>{T('next')}: {quiz.stage + 1}</button>}
+        <button className="btn gold" onClick={shareResult}><Icon name="share" size={16} /> {T('shareResult')}</button>
         <button className="btn" onClick={() => setView('home')}>{T('home')}</button>
         <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
       </div></div>
@@ -305,6 +439,7 @@ function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, update
         <p><b>{i + 1}. {qq.text}</b></p>
         <p className={quiz.answers[i] === qq.correct ? 'ok' : 'bad'}>{quiz.answers[i] === qq.correct ? T('correct') : T('wrong')} — {qq.options[qq.correct]}</p>
         {quiz.answers[i] !== qq.correct && quiz.answers[i] >= 0 && <p className="muted">إجابتك: {qq.options[quiz.answers[i]]}</p>}
+        {quiz.answers[i] === -2 && <p className="muted">{T('skip')} — {T('skipNote')}</p>}
         <p>{T('explanation')}: {qq.explanation}</p><p className="muted small">{T('source')}: {qq.source} · {catById[qq.category]?.names[lang]} / {qq.subcategory}</p>
         <div className="row"><button className="btn ghost small" onClick={() => { updateUser((u) => ({ ...u, favorites: u.favorites.includes(qq.id) ? u.favorites.filter((f) => f !== qq.id) : [...u.favorites, qq.id] })); say(T('favorites')); }}><Icon name="heart" size={16} /></button>
         <button className="btn ghost small" onClick={() => setDb((d) => ({ ...d, reports: [{ id: uid(), qid: qq.id, text: qq.text, reason: 'سؤال/إجابة خاطئة', by: user.name, at: Date.now(), status: 'open' }, ...d.reports] }))}>{T('report')}</button></div>
@@ -314,7 +449,18 @@ function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, update
   if (!q) return null;
   return (<div className="page quiz-page">
     <div className="row space"><h2>{quiz.title}</h2><span className="pill">{quiz.idx + 1} / {quiz.questions.length}</span>
-      {quiz.timerPerQ && <span className={`pill ${quiz.timeLeft <= 3 ? 'danger' : ''}`}><Icon name="clock" size={16} /> {quiz.timeLeft}s</span>}</div>
+      {quiz.timerPerQ ? <span className={`pill ${quiz.timeLeft <= 3 ? 'danger' : ''}`}><Icon name="clock" size={16} /> {quiz.timeLeft}s</span>
+        : <span className="pill"><Icon name="clock" size={16} /> {T('elapsed')}: {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, '0')}</span>}</div>
+    <div className="lifelines" role="group" aria-label={T('lifelines')}>
+      <span className="muted small">{T('lifelines')}:</span>
+      <button className="btn small lifeline" disabled={quiz.picked !== null || !L.fifty} onClick={() => useLifeline('fifty')}><Icon name="half" size={16} /> {T('fifty')} <b>×{L.fifty}</b></button>
+      <button className="btn small lifeline" disabled={quiz.picked !== null || !L.hint} onClick={() => useLifeline('hint')}><Icon name="bulb" size={16} /> {T('hint')} <b>×{L.hint}</b></button>
+      <button className="btn small lifeline" disabled={quiz.picked !== null || !L.skip} title={T('skipNote')} onClick={() => useLifeline('skip')}><Icon name="skip" size={16} /> {T('skip')} <b>×{L.skip}</b></button>
+      {quiz.timerPerQ && <button className="btn small lifeline" disabled={quiz.picked !== null || !L.time} onClick={() => useLifeline('time')}><Icon name="clock" size={16} /> {T('extraTime')} <b>×{L.time}</b></button>}
+    </div>
+    {quiz.hintShown && (() => { const h = hintFor(q, catById[q.category]?.names[lang]); return (
+      <div className="hint-box"><b><Icon name="bulb" size={16} /> {T('hint')}:</b> {h.category} / {h.subcategory}
+        {h.snippet && <p>{h.snippet}</p>}<p className="muted small">{T('source')}: {h.source}</p></div>); })()}
     <div className="progress"><i style={{ width: ((quiz.idx) / quiz.questions.length) * 100 + '%' }} /></div>
     <div className="card question-card">
       <p className="muted small">{catById[q.category]?.names[lang]} / {q.subcategory} · {T('difficulty')}: {q.difficulty}/10{q.aiGenerated ? ` · ${T('aiBadge')}` : ''}</p>
@@ -322,7 +468,8 @@ function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, update
       <div className="options">{q.options.map((op, i) => {
         let cls = 'option';
         if (quiz.picked !== null) { if (i === q.correct) cls += ' right'; else if (i === quiz.picked) cls += ' wrong'; }
-        return <button key={i} className={cls} disabled={quiz.picked !== null} onClick={() => answer(i)}><span className="opt-letter">{'أبجد'[i] || i + 1}</span>{op}</button>; })}</div>
+        const removed = (quiz.removed || []).includes(i);
+        return <button key={i} className={cls + (removed ? ' removed' : '')} disabled={quiz.picked !== null || removed} onClick={() => answer(i)}><span className="opt-letter">{'أبجد'[i] || i + 1}</span>{removed ? '—' : op}</button>; })}</div>
       {quiz.picked !== null && (<div className="explain">
         <p className={quiz.picked === q.correct ? 'ok' : 'bad'}>{quiz.picked === q.correct ? T('correct') : T('wrong')}</p>
         <p>{T('explanation')}: {q.explanation}</p><p className="muted small">{T('source')}: {q.source}</p>
@@ -347,6 +494,9 @@ function Certificate({ user, score, T }) {
     x.font = '34px Georgia'; x.fillText('VISION ELITE MASTER', 600, 500);
     x.font = '28px Georgia'; x.fillText(`Stage 100 score: ${score}/10 · ${new Date().toLocaleDateString()}`, 600, 590);
     x.fillText('Completed all 100 stages of knowledge', 600, 660);
+    x.beginPath(); x.arc(600, 315, 34, 0, Math.PI * 2);
+    x.fillStyle = user.settings?.avatarColor || '#d4af37'; x.fill();
+    x.fillStyle = '#0a1f44'; x.font = 'bold 40px Georgia'; x.fillText((user.name || 'V')[0], 600, 330);
   }, [user.name, score]);
   return (<div><canvas ref={ref} width="1200" height="800" className="cert" />
     <button className="btn gold" onClick={() => { const a = document.createElement('a'); a.download = 'vision-elite-master.png'; a.href = ref.current.toDataURL('image/png'); a.click(); }}>{T('downloadCert')}</button></div>);
@@ -403,13 +553,14 @@ function ChallengeShare({ created, user, T, say, shareLink }) {
     <button className="btn gold" onClick={() => { navigator.clipboard?.writeText(link); say(T('copyLink') + ' ✓'); }}>{T('copyLink')}</button></div>);
 }
 
-function Categories({ T, lang, stats, startQuiz, bank }) {
+function Categories({ T, lang, stats, startQuiz, bank, setView, setFlashCat }) {
   const [open, setOpen] = useState(null);
   return (<div className="page"><h1>{T('categories')}</h1>
     {CATEGORIES.map((c) => { const subs = {}; bank.filter((q) => q.category === c.id).forEach((q) => { subs[q.subcategory] = (subs[q.subcategory] || 0) + 1; });
       return (<div key={c.id} className="card">
         <div className="row space"><h3 style={{ color: c.color }}><span className="cat-ico small-ico"><Icon name={c.icon} size={20} /></span> {c.names[lang]} <small className="muted">({(stats.byCat[c.id] || 0).toLocaleString()})</small></h3>
-          <div className="row"><button className="btn gold small" onClick={() => startQuiz({ mode: 'category', title: c.names[lang], count: 20, category: c.id })}>{T('start')} 20</button>
+          <div className="row">          <button className="btn gold small" onClick={() => startQuiz({ mode: 'category', title: c.names[lang], count: 20, category: c.id })}>{T('start')} 20</button>
+          <button className="btn small" onClick={() => { setFlashCat(c.id); setView('flashcards'); }}><Icon name="layers" size={15} /> {T('flashcards')}</button>
           <button className="btn ghost small" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? '−' : '+'}</button></div></div>
         {c.desc && <p className="muted small">{c.desc[lang]}</p>}
         {open === c.id && <div className="sub-list">{c.subs.map((s) => <span key={s} className="pill">{s}: {subs[s] || 0}</span>)}</div>}
@@ -435,7 +586,7 @@ function Leaderboard({ T, lang, db, user }) {
       <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">حسب المجال…</option>
         {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select></div>
     <div className="card">{rows.map(({ u, score }, i) => (
-      <div key={u.id} className={`lb-row ${u.id === user.id ? 'me' : ''}`}><span>{i + 1}. {u.name} <small className="muted">({levelOf(u.points, u.master).names[lang]} · {Object.keys(u.completedStages).length}/100)</small></span><b>{score}</b></div>))}
+      <div key={u.id} className={`lb-row ${u.id === user.id ? 'me' : ''}`}><span className="row" style={{ margin: 0 }}>{i + 1}. <AvatarView user={u} size={28} /> {u.name} <small className="muted">({levelOf(u.points, u.master).names[lang]} · {Object.keys(u.completedStages).length}/100)</small></span><b>{score}</b></div>))}
       {!rows.length && <p className="muted">لا مستخدمين بعد</p>}</div>
   </div>);
 }
@@ -553,16 +704,26 @@ function SearchView({ T, lang, bank, user, updateUser, say }) {
   </div>);
 }
 
-function Profile({ T, lang, user, bank, updateUser, say, startQuiz }) {
+function Profile({ T, lang, user, bank, updateUser, say, startQuiz, setView }) {
   const favs = bank.filter((q) => user.favorites.includes(q.id));
   return (<div className="page"><h1>{T('profile')}</h1>
     <section className="card center">
-      {user.avatar ? <img src={user.avatar} alt="" className="avatar" /> : <div className="avatar placeholder">{user.name[0]}</div>}
+      <div className="center-row row" style={{ justifyContent: 'center' }}><AvatarView user={user} size={96} /></div>
       <h2>{user.name}</h2><p className="muted">ملف محلي بدون تسجيل دخول · {user.role === 'admin' ? 'المدير العام' : user.role}</p>
       <div className="row wrap center-row"><input defaultValue={user.name} id="profile-name" placeholder={T('name')} />
       <button className="btn gold small" onClick={() => { const v = document.getElementById('profile-name').value.trim(); if (v) { updateUser((u) => ({ ...u, name: v })); say('تم حفظ الاسم'); } }}>{T('save')}</button></div>
       <label className="btn small">صورة شخصية<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files[0]; if (!f) return;
         const r = new FileReader(); r.onload = () => updateUser((u) => ({ ...u, avatar: r.result })); r.readAsDataURL(f); }} /></label>
+      <h4>{T('avatar')}</h4>
+      <div className="avatar-picker">{AVATARS.map((a) => (
+        <button key={a.id} aria-label={a.id} className={`avatar-pick ${!user.avatar && user.settings?.avatarIcon === a.icon && user.settings?.avatarColor === a.color ? 'sel' : ''}`}
+          style={{ background: a.color }}
+          onClick={() => updateUser((u) => ({ ...u, avatar: null, settings: { ...u.settings, avatarIcon: a.icon, avatarColor: a.color } }))}>
+          <Icon name={a.icon} size={24} /></button>))}</div>
+      <div className="row wrap center-row">
+        <button className="btn" onClick={() => setView('stats')}><Icon name="chart" size={16} /> {T('myStats')}</button>
+        <button className="btn" onClick={() => setView('review')}><Icon name="refresh" size={16} /> {T('reviewMistakes')}</button>
+        <button className="btn" onClick={() => setView('flashcards')}><Icon name="layers" size={16} /> {T('flashcards')}</button></div>
       <div className="stat-grid">
         <div><b>{user.currentStage}</b><small>{T('currentStage')}</small></div>
         <div><b>{user.points}</b><small>{T('points')}</small></div>
@@ -607,6 +768,18 @@ function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setD
       <button className={`btn small ${theme === 'dark' ? 'gold' : ''}`} onClick={() => setTheme('dark')}>{T('dark')}</button>
       <button className={`btn small ${theme === 'light' ? 'gold' : ''}`} onClick={() => setTheme('light')}>{T('light')}</button></span></div>
     <div className="lb-row"><span>{T('sound')}</span><button className="btn small" onClick={() => setSound(!sound)}>{sound ? T('on') : T('off')}</button></div>
+    <div className="lb-row"><span><Icon name="vibrate" size={16} /> {T('vibration')}</span>
+      <button className="btn small" onClick={() => updateUser((u) => ({ ...u, settings: { ...u.settings, vibration: u.settings?.vibration === false } }))}>{user.settings?.vibration === false ? T('off') : T('on')}</button></div>
+    <div className="lb-row"><span><Icon name="target" size={16} /> {T('dailyGoal')}</span>
+      <select value={user.settings?.dailyGoal || 20} onChange={(e) => updateUser((u) => ({ ...u, settings: { ...u.settings, dailyGoal: +e.target.value } }))}>
+        {[10, 20, 30, 50].map((n) => <option key={n} value={n}>{n} {T('questions')}</option>)}</select></div>
+    <div className="lb-row"><span>{T('accent')}</span><span className="row" style={{ margin: 0 }}>
+      {ACCENTS.map((a) => <button key={a.id} aria-label={a.id} className={`swatch ${(user.settings?.accent || 'gold') === a.id ? 'sel' : ''}`}
+        style={{ background: a.color }} onClick={() => updateUser((u) => ({ ...u, settings: { ...u.settings, accent: a.id } }))} />)}</span></div>
+    <div className="lb-row"><span>{T('fontSize')}</span><span className="row" style={{ margin: 0 }}>
+      {[['s', T('small')], ['m', T('medium')], ['l', T('large')]].map(([v, l]) =>
+        <button key={v} className={`btn small ${(user.settings?.fontSize || 'm') === v ? 'gold' : ''}`}
+          onClick={() => updateUser((u) => ({ ...u, settings: { ...u.settings, fontSize: v } }))}>{l}</button>)}</span></div>
     <div className="lb-row"><span>{T('notifications')}</span><button className="btn small" onClick={async () => {
       if (!('Notification' in window)) return say('المتصفح لا يدعم الإشعارات');
       const p = await Notification.requestPermission();
@@ -660,6 +833,144 @@ function validateImport(rows, bank) {
     seen.add(key); ok.push(q);
   });
   return { ok, errors };
+}
+
+
+function ReviewDeck({ T, lang, user, bank, startQuiz, setView }) {
+  const today = dayKey();
+  const byId = useMemo(() => Object.fromEntries(bank.map((q) => [q.id, q])), [bank]);
+  const deckIds = Object.keys(user.reviewDeck || {}).filter((id) => byId[id]);
+  const due = dueIds(user.reviewDeck, today).filter((id) => byId[id]);
+  const boxes = [1, 2, 3, 4, 5].map((b) => deckIds.filter((id) => user.reviewDeck[id].box === b).length);
+  return (<div className="page"><h1><Icon name="refresh" /> {T('reviewMistakes')}</h1>
+    <section className="card">
+      <div className="stat-grid">
+        <div><b>{due.length}</b><small>{T('dueToday')}</small></div>
+        <div><b>{deckIds.length}</b><small>{T('questions')}</small></div>
+        <div><b>{masteryPct(user.reviewDeck)}%</b><small>{T('mastery')}</small></div>
+      </div>
+      <div className="progress"><i style={{ width: masteryPct(user.reviewDeck) + '%' }} /></div>
+      <div className="row wrap">{boxes.map((n, i) => <span key={i} className="pill">Box {i + 1}: {n}</span>)}</div>
+      <p className="muted small">Leitner: 1 → 2 → 4 → 7 → 15 {T('days')}</p>
+      {!deckIds.length && <p className="muted">{T('reviewEmpty')}</p>}
+      <div className="row wrap">
+        <button className="btn gold big" disabled={!due.length}
+          onClick={() => startQuiz({ mode: 'review', title: T('reviewMistakes'), questions: due.slice(0, 20).map((id) => byId[id]) })}>
+          {T('startReview')} ({Math.min(due.length, 20)})</button>
+        <button className="btn" disabled={!deckIds.length}
+          onClick={() => startQuiz({ mode: 'review', title: T('reviewMistakes'), questions: shuffle(deckIds.map((id) => byId[id]), rng(Date.now() % 1e9)).slice(0, 20) })}>
+          {T('practiceAll')}</button>
+        <button className="btn ghost" onClick={() => setView('flashcards')}><Icon name="layers" size={16} /> {T('flashcards')}</button>
+      </div>
+    </section>
+    {due.slice(0, 20).map((id) => { const q = byId[id]; const e = user.reviewDeck[id]; return (
+      <div key={id} className="card"><p><b>{q.text}</b></p>
+        <p className="muted small">{catById[q.category]?.names[lang]} / {q.subcategory} · Box {e.box} · {e.due}</p></div>); })}
+  </div>);
+}
+
+function Flashcards({ T, lang, user, bank, updateUser, flashCat, setFlashCat, say }) {
+  const [deck, setDeck] = useState([]); const [idx, setIdx] = useState(0);
+  const [flipped, setFlipped] = useState(false); const [known, setKnown] = useState(0); const [done, setDone] = useState(false);
+  function build(cat) {
+    let pool = bank.filter((q) => (q.lang || 'ar') === lang && (!cat || q.category === cat));
+    if (pool.length < 10) pool = bank.filter((q) => !cat || q.category === cat);
+    setDeck(shuffle(pool, rng(Date.now() % 1e9)).slice(0, 30));
+    setIdx(0); setFlipped(false); setKnown(0); setDone(false);
+  }
+  useEffect(() => { build(flashCat); }, [flashCat, lang]);
+  const q = deck[idx];
+  function grade(know) {
+    if (!q) return;
+    updateUser((u) => { const nu = { ...u, flashSeen: (u.flashSeen || 0) + 1 };
+      let d = nu.reviewDeck || {};
+      if (!know) d = reviewGrade(reviewAdd(d, q.id), q.id, false);
+      else if (d[q.id]) d = reviewGrade(d, q.id, true);
+      nu.reviewDeck = d;
+      recordActivity(nu, 1, idx + 1 >= deck.length);
+      return nu; });
+    if (know) setKnown(known + 1);
+    if (idx + 1 >= deck.length) setDone(true);
+    else { setIdx(idx + 1); setFlipped(false); }
+  }
+  useEffect(() => { const h = (e) => { if (done || !q) return;
+      if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); setFlipped((f) => !f); }
+      else if (flipped && (e.key === 'ArrowRight' || e.key === '1')) grade(true);
+      else if (flipped && (e.key === 'ArrowLeft' || e.key === '2')) grade(false); };
+    window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h); });
+  return (<div className="page"><h1><Icon name="layers" /> {T('flashcards')}</h1>
+    <p className="muted">{T('flashHint')}</p>
+    <div className="row wrap">
+      <select value={flashCat} onChange={(e) => setFlashCat(e.target.value)}><option value="">{T('all')}</option>
+        {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select>
+      <button className="btn" onClick={() => build(flashCat)}><Icon name="refresh" size={16} /> {T('shuffle')}</button>
+      <span className="pill">{deck.length ? Math.min(idx + 1, deck.length) : 0} / {deck.length}</span>
+      <span className="pill gold">{T('know')}: {known}</span>
+    </div>
+    <div className="progress"><i style={{ width: (deck.length ? ((done ? deck.length : idx) / deck.length) * 100 : 0) + '%' }} /></div>
+    {done ? (<section className="card center"><h2>{T('result')}: {known}/{deck.length}</h2>
+        <button className="btn gold big" onClick={() => build(flashCat)}>{T('retry')}</button></section>)
+    : q && (<>
+      <div className={`flashcard ${flipped ? 'flipped' : ''}`} onClick={() => setFlipped(!flipped)} role="button" tabIndex={0}>
+        <div className="flash-inner">
+          <div className="flash-face flash-front">
+            <p className="muted small">{catById[q.category]?.names[lang]} / {q.subcategory} · {T('difficulty')} {q.difficulty}/10</p>
+            <h2 className="q-text">{q.text}</h2><p className="muted">{T('flipCard')}</p></div>
+          <div className="flash-face flash-back">
+            <p className="ok big-answer">{q.options[q.correct]}</p>
+            <p>{T('explanation')}: {q.explanation}</p>
+            <p className="muted small">{T('source')}: {q.source}</p></div>
+        </div></div>
+      {flipped && <div className="row wrap center-row">
+        <button className="btn gold big" onClick={() => grade(true)}><Icon name="check" size={18} /> {T('know')}</button>
+        <button className="btn danger big" onClick={() => grade(false)}><Icon name="x" size={18} /> {T('dontKnow')}</button></div>}
+    </>)}
+  </div>);
+}
+
+function StatsView({ T, lang, user, setView }) {
+  const today = dayKey(); const days = lastNDays(7, today);
+  const counts = days.map((d) => user.daily?.[d]?.answered || 0);
+  const maxDay = Math.max(10, ...counts);
+  const acc = user.answered ? Math.round((user.correct / user.answered) * 100) : 0;
+  const ring = 2 * Math.PI * 52;
+  const cats = CATEGORIES.map((c) => { const s = user.catStats?.[c.id] || { a: 0, c: 0 };
+    return { c, a: s.a, pct: s.a ? Math.round((s.c / s.a) * 100) : 0 }; }).sort((a, b) => b.a - a.a);
+  const doneStages = Object.keys(user.completedStages).length;
+  const stars = Object.values(user.completedStages).reduce((n, c) => n + starsOf(c), 0);
+  const hrs = Math.floor((user.totalTimeSec || 0) / 3600); const mins = Math.round(((user.totalTimeSec || 0) % 3600) / 60);
+  return (<div className="page"><h1><Icon name="chart" /> {T('myStats')}</h1>
+    <section className="grid2">
+      <div className="card center"><h3>{T('accuracy')}</h3>
+        <svg width="140" height="140" viewBox="0 0 140 140" className="donut">
+          <circle cx="70" cy="70" r="52" fill="none" stroke="var(--surface2)" strokeWidth="16" />
+          <circle cx="70" cy="70" r="52" fill="none" stroke="var(--gold)" strokeWidth="16" strokeLinecap="round"
+            strokeDasharray={ring} strokeDashoffset={ring * (1 - acc / 100)} transform="rotate(-90 70 70)" />
+          <text x="70" y="79" textAnchor="middle" fill="var(--text)" fontWeight="800" fontSize="28">{acc}%</text></svg>
+        <p className="muted">{user.correct} / {user.answered} {T('questions')}</p></div>
+      <div className="card"><h3>{T('last7days')}</h3>
+        <div className="bar-chart">{days.map((d, i) => (
+          <div key={d} className="bar-col"><span className="bar-val">{counts[i]}</span>
+            <div className="bar-track"><i style={{ height: Math.max(3, (counts[i] / maxDay) * 100) + '%' }} /></div>
+            <small>{d.slice(5)}</small></div>))}</div>
+        <div className="stat-grid">
+          <div><b><Icon name="flame" size={16} /> {streakOf(user.daily, today)}</b><small>{T('streak')}</small></div>
+          <div><b>{user.bestStreak || 0}</b><small>{T('bestStreak')}</small></div>
+          <div><b>{hrs}h {mins}m</b><small>{T('totalTime')}</small></div>
+          <div><b>{doneStages}/100</b><small>{T('stages')}</small></div>
+          <div><b>{stars}/300</b><small>★</small></div>
+          <div><b>{masteryPct(user.reviewDeck)}%</b><small>{T('reviewMistakes')} · {T('mastery')}</small></div>
+        </div></div>
+    </section>
+    <section className="card"><h3>{T('categoryMastery')}</h3>
+      {cats.map(({ c, a, pct }) => (<div key={c.id} className="cat-stat">
+        <span className="cat-stat-name"><span className="cat-ico small-ico" style={{ '--c': c.color }}><Icon name={c.icon} size={17} /></span> {c.names[lang]}</span>
+        <span className="cat-stat-bar"><i style={{ width: pct + '%', background: c.color }} /></span>
+        <b>{a ? pct + '%' : '—'}</b><small className="muted">({a})</small></div>))}
+    </section>
+    <div className="row wrap"><button className="btn gold" onClick={() => setView('review')}>{T('reviewMistakes')}</button>
+      <button className="btn" onClick={() => setView('flashcards')}>{T('flashcards')}</button></div>
+  </div>);
 }
 
 function Admin({ T, lang, db, setDb, user, bank, stats, say }) {
