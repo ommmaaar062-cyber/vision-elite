@@ -1,192 +1,5 @@
 [
   {
-    "id": "sci-001",
-    "text": "ما ناتج 15% من 200؟",
-    "options": [
-      "30",
-      "25",
-      "35",
-      "40"
-    ],
-    "correct": 0,
-    "explanation": "15% من 200 تساوي 0.15×200=30.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-002",
-    "text": "ما مجموع زوايا المثلث في الهندسة الإقليدية؟",
-    "options": [
-      "90 درجة",
-      "180 درجة",
-      "270 درجة",
-      "360 درجة"
-    ],
-    "correct": 1,
-    "explanation": "مجموع الزوايا الداخلية لأي مثلث إقليدي 180 درجة.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-003",
-    "text": "ما العدد الأولي التالي بعد 7؟",
-    "options": [
-      "9",
-      "10",
-      "11",
-      "13"
-    ],
-    "correct": 2,
-    "explanation": "الأعداد الأولية بعد 7 تبدأ بـ11 لأن 8 و9 و10 مركبة.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-004",
-    "text": "إذا كان س+5=12 فما قيمة س؟",
-    "options": [
-      "5",
-      "6",
-      "17",
-      "7"
-    ],
-    "correct": 3,
-    "explanation": "بطرح 5 من الطرفين نحصل على 7.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 1,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-005",
-    "text": "ما قيمة π التقريبية؟",
-    "options": [
-      "3.1416",
-      "2.7183",
-      "1.4142",
-      "3.5"
-    ],
-    "correct": 0,
-    "explanation": "π نسبة محيط الدائرة إلى قطرها وتساوي تقريبا 3.1416.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-006",
-    "text": "ما الجذر التربيعي لـ144؟",
-    "options": [
-      "14",
-      "12",
-      "16",
-      "11"
-    ],
-    "correct": 1,
-    "explanation": "12×12=144.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 1,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-007",
-    "text": "ما مساحة مربع طول ضلعه 9 سم؟",
-    "options": [
-      "36 سم²",
-      "18 سم²",
-      "81 سم²",
-      "72 سم²"
-    ],
-    "correct": 2,
-    "explanation": "مساحة المربع تساوي مربع طول الضلع: 9²=81.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-008",
-    "text": "ما العامل المشترك الأكبر للعددين 24 و36؟",
-    "options": [
-      "6",
-      "8",
-      "18",
-      "12"
-    ],
-    "correct": 3,
-    "explanation": "قواسم مشتركة أكبرها 12.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 3,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-009",
-    "text": "في مثلث قائم الزاوية ضلعاه 3 و4، ما طول الوتر؟",
-    "options": [
-      "5",
-      "6",
-      "7",
-      "4.5"
-    ],
-    "correct": 0,
-    "explanation": "حسب فيثاغورس: الجذر التربيعي لـ9+16 يساوي 5.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 3,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-010",
-    "text": "ما قيمة 2 أس 10؟",
-    "options": [
-      "512",
-      "1024",
-      "1000",
-      "2048"
-    ],
-    "correct": 1,
-    "explanation": "2^10=1024.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 4,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-011",
-    "text": "ما مشتقة الدالة س² بالنسبة إلى س؟",
-    "options": [
-      "س",
-      "س²",
-      "2س",
-      "2"
-    ],
-    "correct": 2,
-    "explanation": "قاعدة القوة تعطي 2س.",
-    "category": "sciences",
-    "subcategory": "الرياضيات",
-    "difficulty": 7,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
     "id": "sci-012",
     "text": "ما وحدة قياس القوة في النظام الدولي؟",
     "options": [
@@ -201,23 +14,6 @@
     "subcategory": "الفيزياء",
     "difficulty": 2,
     "source": "المكتب الدولي للأوزان والمقاييس",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-013",
-    "text": "ما سرعة الضوء في الفراغ تقريبا؟",
-    "options": [
-      "300 ألف كم/ث",
-      "150 ألف كم/ث",
-      "30 ألف كم/ث",
-      "مليون كم/ث"
-    ],
-    "correct": 0,
-    "explanation": "سرعة الضوء نحو 299792 كم/ث.",
-    "category": "sciences",
-    "subcategory": "الفيزياء",
-    "difficulty": 3,
-    "source": "ناسا NASA",
     "lang": "ar"
   },
   {
@@ -252,23 +48,6 @@
     "subcategory": "الفيزياء",
     "difficulty": 2,
     "source": "المكتب الدولي للأوزان والمقاييس",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-016",
-    "text": "عند أي درجة حرارة يتجمد الماء عند ضغط جوي عادي؟",
-    "options": [
-      "10 درجات",
-      "-10 درجات",
-      "4 درجات",
-      "0 درجة مئوية"
-    ],
-    "correct": 3,
-    "explanation": "يتجمد الماء عند صفر مئوية عند الضغط العادي.",
-    "category": "sciences",
-    "subcategory": "الفيزياء",
-    "difficulty": 1,
-    "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
   {
@@ -316,23 +95,6 @@
     ],
     "correct": 2,
     "explanation": "الموجات الكهرومغناطيسية تنتشر في الفراغ.",
-    "category": "sciences",
-    "subcategory": "الفيزياء",
-    "difficulty": 4,
-    "source": "ناسا NASA",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-020",
-    "text": "ما تسارع الجاذبية على سطح الأرض تقريبا؟",
-    "options": [
-      "1.6 م/ث²",
-      "3.7 م/ث²",
-      "24.8 م/ث²",
-      "9.8 م/ث²"
-    ],
-    "correct": 3,
-    "explanation": "نحو 9.81 م/ث².",
     "category": "sciences",
     "subcategory": "الفيزياء",
     "difficulty": 4,
@@ -391,23 +153,6 @@
     "lang": "ar"
   },
   {
-    "id": "sci-024",
-    "text": "ما العدد الذري للكربون؟",
-    "options": [
-      "12",
-      "8",
-      "14",
-      "6"
-    ],
-    "correct": 3,
-    "explanation": "للكربون 6 بروتونات.",
-    "category": "sciences",
-    "subcategory": "الكيمياء",
-    "difficulty": 4,
-    "source": "الجمعية الملكية للكيمياء",
-    "lang": "ar"
-  },
-  {
     "id": "sci-025",
     "text": "أي غاز يشكل النسبة الأكبر من هواء الأرض؟",
     "options": [
@@ -422,23 +167,6 @@
     "subcategory": "الكيمياء",
     "difficulty": 3,
     "source": "ناسا NASA",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-026",
-    "text": "ما الرقم الهيدروجيني للمحلول المتعادل عند 25 درجة؟",
-    "options": [
-      "0",
-      "7",
-      "14",
-      "1"
-    ],
-    "correct": 1,
-    "explanation": "المحلول المتعادل pH يساوي 7.",
-    "category": "sciences",
-    "subcategory": "الكيمياء",
-    "difficulty": 3,
-    "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
   {
@@ -527,23 +255,6 @@
     "lang": "ar"
   },
   {
-    "id": "sci-032",
-    "text": "كم عدد ذرات الأكسجين في جزيء ثاني أكسيد الكربون؟",
-    "options": [
-      "ذرة واحدة",
-      "ثلاث ذرات",
-      "أربع ذرات",
-      "ذرتان"
-    ],
-    "correct": 3,
-    "explanation": "CO₂ فيه ذرتا أكسجين.",
-    "category": "sciences",
-    "subcategory": "الكيمياء",
-    "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
     "id": "sci-033",
     "text": "أي حمض يوجد في المعدة ويساعد الهضم؟",
     "options": [
@@ -626,23 +337,6 @@
     "subcategory": "البيولوجيا",
     "difficulty": 2,
     "source": "ناسا NASA",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-038",
-    "text": "كم عدد كروموسومات الإنسان عادة في الخلية الجسمية؟",
-    "options": [
-      "23",
-      "46",
-      "44",
-      "48"
-    ],
-    "correct": 1,
-    "explanation": "23 زوجا أي 46 كروموسوما.",
-    "category": "sciences",
-    "subcategory": "البيولوجيا",
-    "difficulty": 4,
-    "source": "المعهد الوطني لبحوث الجينوم البشري",
     "lang": "ar"
   },
   {
@@ -792,23 +486,6 @@
     ],
     "correct": 2,
     "explanation": "لون المريخ الأحمر بسبب أكاسيد الحديد.",
-    "category": "sciences",
-    "subcategory": "علم الفلك",
-    "difficulty": 1,
-    "source": "ناسا NASA",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-048",
-    "text": "كم تستغرق الأرض للدوران حول الشمس تقريبا؟",
-    "options": [
-      "30 يوما",
-      "24 ساعة",
-      "12 سنة",
-      "365 يوما"
-    ],
-    "correct": 3,
-    "explanation": "سنة أرضية نحو 365.25 يوم.",
     "category": "sciences",
     "subcategory": "علم الفلك",
     "difficulty": 1,
@@ -1037,23 +714,6 @@
     "lang": "ar"
   },
   {
-    "id": "sci-062",
-    "text": "ما اسم مهمة ناسا التي هبطت بعربة برسفيرنس على المريخ؟",
-    "options": [
-      "فايكنغ 1",
-      "مارس 2020",
-      "كيوريوسيتي",
-      "إنسايت"
-    ],
-    "correct": 1,
-    "explanation": "برسفيرنس جزء من مهمة مارس 2020 وهبطت 2021.",
-    "category": "sciences",
-    "subcategory": "الفضاء",
-    "difficulty": 6,
-    "source": "ناسا NASA",
-    "lang": "ar"
-  },
-  {
     "id": "sci-063",
     "text": "ما القوة التي تبقي القمر في مداره حول الأرض؟",
     "options": [
@@ -1081,23 +741,6 @@
     ],
     "correct": 3,
     "explanation": "جيمس ويب أطلق في ديسمبر 2021.",
-    "category": "sciences",
-    "subcategory": "الفضاء",
-    "difficulty": 4,
-    "source": "ناسا NASA",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-065",
-    "text": "كم عدد أفراد طاقم أبولو 11؟",
-    "options": [
-      "ثلاثة",
-      "اثنان",
-      "أربعة",
-      "خمسة"
-    ],
-    "correct": 0,
-    "explanation": "أرمسترونغ وألدرين وكولينز.",
     "category": "sciences",
     "subcategory": "الفضاء",
     "difficulty": 4,
@@ -1496,23 +1139,6 @@
     "lang": "ar"
   },
   {
-    "id": "sci-089",
-    "text": "كم عدد حجرات قلب الإنسان؟",
-    "options": [
-      "أربع",
-      "اثنتان",
-      "ثلاث",
-      "خمس"
-    ],
-    "correct": 0,
-    "explanation": "للقلب أذينان وبطينان.",
-    "category": "sciences",
-    "subcategory": "الطب والمعلومات الصحية العامة",
-    "difficulty": 1,
-    "source": "منظمة الصحة العالمية",
-    "lang": "ar"
-  },
-  {
     "id": "sci-090",
     "text": "أي عضو ينتج الأنسولين؟",
     "options": [
@@ -1595,23 +1221,6 @@
     "subcategory": "الطب والمعلومات الصحية العامة",
     "difficulty": 3,
     "source": "منظمة الصحة العالمية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-095",
-    "text": "كم عدد عظام الإنسان البالغ عادة؟",
-    "options": [
-      "186",
-      "226",
-      "206",
-      "256"
-    ],
-    "correct": 2,
-    "explanation": "للبالغ عادة 206 عظام.",
-    "category": "sciences",
-    "subcategory": "الطب والمعلومات الصحية العامة",
-    "difficulty": 3,
-    "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
   {
@@ -1986,23 +1595,6 @@
     "subcategory": "علم الأعصاب",
     "difficulty": 4,
     "source": "منظمة الصحة العالمية",
-    "lang": "ar"
-  },
-  {
-    "id": "sci-118",
-    "text": "كم يبلغ وزن دماغ الإنسان البالغ تقريبا؟",
-    "options": [
-      "0.5 كغ",
-      "1.4 كغ",
-      "2.5 كغ",
-      "3.5 كغ"
-    ],
-    "correct": 1,
-    "explanation": "متوسط وزن الدماغ نحو 1.3 إلى 1.4 كغ.",
-    "category": "sciences",
-    "subcategory": "علم الأعصاب",
-    "difficulty": 4,
-    "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
   {

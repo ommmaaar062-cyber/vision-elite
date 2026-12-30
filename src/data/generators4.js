@@ -1,6 +1,7 @@
 // VISION ELITE — generator expansion 4: wider numeric families to pass 70,000 questions. Correct by construction: every needed
 // fact/constant is stated in the question or is a standard definition.
 import { COUNTRIES, CONTINENTS, SURAHS, WILAYAS } from './datasets.js';
+import { isTextualQuestion } from './textual.js'; // v1.3: options are words, never numbers
 
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 export function shuffle(arr, rand) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -54,6 +55,9 @@ export function extraQuestions4() {
   }
 
   function addQ(lang, cat, sub, src, diff, ans, calc, text, opts) {
+    // v1.3 (Omar's rule): numeric-answer families are disabled entirely;
+    // only textual-option questions may be emitted.
+    if (typeof ans !== 'string' && !opts.ansL) return;
     const key = `${lang}|${text}`;
     if (seen.has(key)) return;
     const unit = Array.isArray(opts.u) ? opts.u[LIDX[lang]] : (opts.u || '');
@@ -69,8 +73,14 @@ export function extraQuestions4() {
       distractors = numericDistractors(ans, opts).map((d) => d + unit);
       if (distractors.length < 3) return;
     }
-    seen.add(key); seq++;
     const options = shuffle([correctStr, ...distractors], rand);
+    if (!isTextualQuestion({ text, options })) return;
+    // v1.3: options must be written in the chosen language. Arabic options in
+    // fr/en questions are only allowed when Arabic vocabulary/grammar IS the
+    // subject matter (مفردات ومعانٍ / القواعد العربية).
+    if (lang !== 'ar' && !['مفردات ومعانٍ', 'القواعد العربية'].includes(sub)
+      && options.some((o) => /[\u0600-\u06FF]/.test(String(o)))) return;
+    seen.add(key); seq++;
     const expl = lang === 'ar' ? `الحل: ${calc} = ${correctStr}.`
       : lang === 'fr' ? `Solution : ${calc} = ${correctStr}.` : `Solution: ${calc} = ${correctStr}.`;
     out.push({ id: `gen4-${seq}`, text, options, correct: options.indexOf(correctStr),

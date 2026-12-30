@@ -1,7 +1,13 @@
-// Validates the full question bank: unique ids, 4 options, valid correct index, no duplicate texts.
+// Validates the full question bank.
+// v1.3 core content policy (Omar's «شرط أساسي»): every question is written
+// knowledge/culture with 4 written options in the chosen language, 1 correct
+// + 3 plausible wrong, and a short explanation. NO arithmetic/calculation
+// questions and NO numeric/quantity/year/date answer options (including
+// numbers spelled as words). This validator FAILS if any question breaks it.
 import { readFileSync, readdirSync } from 'node:fs';
 import { generatedQuestions } from '../src/data/generators.js';
 import { CATEGORIES } from '../src/data/taxonomy.js';
+import { textualViolation } from '../src/data/textual.js';
 const curated = readdirSync(new URL('../src/data/curated/', import.meta.url))
   .filter((f) => f.endsWith('.json'))
   .flatMap((f) => JSON.parse(readFileSync(new URL('../src/data/curated/' + f, import.meta.url), 'utf8')));
@@ -13,16 +19,29 @@ for (const q of [...curated, ...generated]) {
   seen.add(key); seenIds.add(q.id); bank.push(q);
 }
 const errors = []; const ids = new Set();
+let numericOptionCount = 0; let arithmeticCount = 0; let missingExplanation = 0;
+const ARABIC = /[\u0600-\u06FF]/;
 for (const q of bank) {
   if (ids.has(q.id)) errors.push('dup id ' + q.id); ids.add(q.id);
   if (!Array.isArray(q.options) || q.options.length !== 4) errors.push('options ' + q.id);
   if (new Set(q.options.map(String)).size !== 4) errors.push('dup options ' + q.id);
   if (!(q.correct >= 0 && q.correct <= 3)) errors.push('correct ' + q.id);
-  if (!q.explanation || !q.source) errors.push('missing explanation/source ' + q.id);
+  if (!q.explanation || !String(q.explanation).trim()) { errors.push('missing explanation ' + q.id); missingExplanation++; }
+  if (!q.source) errors.push('missing source ' + q.id);
   if (!(q.difficulty >= 1 && q.difficulty <= 10)) errors.push('difficulty ' + q.id);
   const cat = CATEGORIES.find((c) => c.id === q.category);
   if (!cat) errors.push('category ' + q.id);
   else if (!cat.subs.includes(q.subcategory)) errors.push('subcategory ' + q.id + ' ' + q.subcategory);
+  // --- v1.3 textual-options rule (hard fail) ---
+  const v = textualViolation(q);
+  if (v) {
+    if (v.startsWith('arithmetic')) arithmeticCount++; else numericOptionCount++;
+    errors.push('TEXTUAL RULE ' + q.id + ': ' + v + ' :: ' + q.text);
+  }
+  // Options in the chosen language: fr/en options must not be Arabic script,
+  // except Arabic vocabulary/grammar subject matter.
+  if ((q.lang === 'fr' || q.lang === 'en') && !['مفردات ومعانٍ', 'القواعد العربية'].includes(q.subcategory)
+    && q.options.some((o) => ARABIC.test(String(o)))) errors.push('option language ' + q.id);
 }
 const by = (fn) => bank.reduce((m, q) => { const k = fn(q); m[k] = (m[k] || 0) + 1; return m; }, {});
 console.log('TOTAL', bank.length, '| curated', curated.length, '| generated', generated.length);
@@ -32,5 +51,6 @@ console.log('BY DIFFICULTY', JSON.stringify(by((q) => q.difficulty)));
 const covered = new Set(bank.map((q) => q.category + '/' + q.subcategory));
 console.log('SUBCATEGORIES covered', covered.size, '/', CATEGORIES.reduce((n, c) => n + c.subs.length, 0));
 for (const c of CATEGORIES) for (const sub of c.subs) if (!covered.has(c.id + '/' + sub)) console.log('  EMPTY SUB:', c.id, sub);
+console.log('TEXTUAL RULE: numeric-option questions =', numericOptionCount, '| arithmetic-stem questions =', arithmeticCount, '| missing explanation =', missingExplanation);
 if (errors.length) { console.error('ERRORS', errors.length); console.error(errors.slice(0, 30).join('\n')); process.exit(1); }
 console.log('VALIDATION OK');

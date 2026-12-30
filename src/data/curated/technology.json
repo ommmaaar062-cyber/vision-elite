@@ -340,23 +340,6 @@
     "lang": "ar"
   },
   {
-    "id": "tec-021",
-    "text": "كم بت في البايت الواحد عادة؟",
-    "options": [
-      "4",
-      "8",
-      "16",
-      "1024"
-    ],
-    "correct": 1,
-    "explanation": "البايت يساوي 8 بتات.",
-    "category": "technology",
-    "subcategory": "الحاسوب",
-    "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
     "id": "tec-022",
     "text": "ما وحدة قياس تردد المعالج؟",
     "options": [
@@ -438,23 +421,6 @@
     "category": "technology",
     "subcategory": "الحاسوب",
     "difficulty": 2,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "tec-027",
-    "text": "ما معنى 1 غيغابايت تقريبا؟",
-    "options": [
-      "ألف بايت",
-      "مليون بت فقط",
-      "1024 بت",
-      "مليار بايت تقريبا"
-    ],
-    "correct": 3,
-    "explanation": "الغيغابايت نحو مليار بايت.",
-    "category": "technology",
-    "subcategory": "الحاسوب",
-    "difficulty": 3,
     "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
@@ -677,23 +643,6 @@
     "subcategory": "الأمن السيبراني",
     "difficulty": 3,
     "source": "المعهد الوطني الأمريكي للمعايير NIST",
-    "lang": "ar"
-  },
-  {
-    "id": "tec-041",
-    "text": "أي كلمة مرور أقوى عموما؟",
-    "options": [
-      "تاريخ الميلاد",
-      "عبارة طويلة فريدة مع رموز وأرقام",
-      "123456",
-      "اسم المستخدم نفسه"
-    ],
-    "correct": 1,
-    "explanation": "الطول والتفرد يزيدان قوة كلمة المرور.",
-    "category": "technology",
-    "subcategory": "الأمن السيبراني",
-    "difficulty": 2,
-    "source": "CISA",
     "lang": "ar"
   },
   {

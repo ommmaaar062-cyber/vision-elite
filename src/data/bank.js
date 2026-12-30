@@ -18,6 +18,7 @@ import health from './curated/health.json';
 import environment from './curated/environment.json';
 import languages from './curated/languages.json';
 import { generatedQuestions } from './generators.js';
+import { isTextualQuestion } from './textual.js';
 
 export const CURATED = [...islam, ...sciences, ...history, ...geography, ...economics, ...culture, ...sport, ...technology, ...law, ...arts, ...algeria, ...ai, ...data, ...cyber, ...space, ...health, ...environment, ...languages];
 const norm = (s) => String(s).trim().toLowerCase().replace(/\s+/g, ' ');
@@ -25,6 +26,7 @@ export function buildBank(customQuestions = [], unpublished = []) {
   const seenText = new Set(); const seenId = new Set(); const out = [];
   for (const q of [...CURATED, ...generatedQuestions(), ...customQuestions]) {
     if (!q || !q.text || !Array.isArray(q.options) || q.options.length !== 4) continue;
+    if (!isTextualQuestion(q)) continue; // v1.3: options are words, never numbers/arithmetic
     if (unpublished.includes(q.id)) continue;
     const nt = norm(q.text) + '|' + (q.lang || 'ar');
     if (seenText.has(nt) || seenId.has(q.id)) continue;
@@ -41,4 +43,16 @@ export function bankStats(bank) {
     if (q.generated) generated++;
   }
   return { total: bank.length, byCat, byDiff, byLang, generated, curated: bank.length - generated };
+}
+
+// v1.3 migration: drop saved review-deck / favorites ids that no longer exist
+// in the cleaned bank, keeping all progress/points/stages/streak untouched.
+export function pruneUnknownIds(user, bank) {
+  if (!user) return user;
+  const ids = new Set(bank.map((q) => q.id));
+  if (Array.isArray(user.favorites)) user.favorites = user.favorites.filter((id) => ids.has(id));
+  if (user.reviewDeck && typeof user.reviewDeck === 'object') {
+    for (const id of Object.keys(user.reviewDeck)) if (!ids.has(id)) delete user.reviewDeck[id];
+  }
+  return user;
 }

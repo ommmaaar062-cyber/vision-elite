@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, catById, TIERS, tierOfStage, levelOf } from './data/taxonomy.js';
-import { buildBank, bankStats } from './data/bank.js';
+import { buildBank, bankStats, pruneUnknownIds } from './data/bank.js';
+import { textualViolation } from './data/textual.js';
 import { REFERENCES } from './data/references.js';
 import { rng, shuffle } from './data/generators.js';
 import { t } from './i18n.js';
@@ -139,6 +140,13 @@ export default function App() {
   const stats = useMemo(() => bankStats(bank), [bank]);
 
   useEffect(() => { saveDb(db); }, [db]);
+  useEffect(() => { // v1.3: prune review/favorites ids removed with numeric questions; progress untouched
+    const ids = new Set(bank.map((q) => q.id));
+    const stale = (user.favorites || []).some((id) => !ids.has(id))
+      || Object.keys(user.reviewDeck || {}).some((id) => !ids.has(id));
+    if (stale) updateUser((u) => pruneUnknownIds({ ...u, favorites: [...(u.favorites || [])], reviewDeck: { ...(u.reviewDeck || {}) } }, bank));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bank]);
   useEffect(() => { localStorage.setItem('ve-lang', lang); document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, [lang]);
   useEffect(() => { localStorage.setItem('ve-theme', theme); document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { localStorage.setItem('ve-sound', sound ? '1' : '0'); }, [sound]);
@@ -251,7 +259,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-12') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-13') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -277,8 +285,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.2:</b> {T('lifelines')} · {T('streak')} · {T('reviewMistakes')} · {T('flashcards')} · {T('myStats')} · {T('shareResult')}</span>
-      <button className="btn small gold" onClick={() => { localStorage.setItem('ve-whatsnew-12', '1'); setShowNew(false); }}>{T('check') === 'check' ? 'OK' : '✓'}</button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.3:</b> {T('whatsNew13')}</span>
+      <button className="btn small gold" onClick={() => { localStorage.setItem('ve-whatsnew-13', '1'); setShowNew(false); }}>✓</button></section>}
     <section className="grid2">
       <div className="card streak-card">
         <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>
@@ -828,6 +836,9 @@ function validateImport(rows, bank) {
       explanation: r.explanation || '', category: r.category || 'culture', subcategory: r.subcategory || 'معلومات عامة',
       difficulty: Math.min(10, Math.max(1, Number(r.difficulty) || 5)), source: r.source || 'استيراد إداري', lang: r.lang || 'ar' };
     if (!q.text || options.some((o) => !o) || q.correct < 0 || q.correct > 3) { errors.push(`سطر ${i + 1}: بيانات ناقصة أو إجابة غير صالحة`); return; }
+    const tv = textualViolation(q);
+    if (tv) { errors.push(`سطر ${i + 1}: مرفوض — شرط أساسي في VISION ELITE: الخيارات كلمات مكتوبة لا أرقام، ولا أسئلة حسابية (جمع/طرح/ضرب/قسمة) [${tv}]`); return; }
+    if (!q.explanation) { errors.push(`سطر ${i + 1}: مرفوض — كل سؤال يجب أن يحتوي على شرح مختصر للإجابة الصحيحة`); return; }
     const key = q.text.trim().toLowerCase();
     if (existing.has(key) || seen.has(key)) { errors.push(`سطر ${i + 1}: سؤال مكرر`); return; }
     seen.add(key); ok.push(q);

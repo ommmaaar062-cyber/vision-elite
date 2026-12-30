@@ -2,11 +2,23 @@
 
 منصة معرفية تفاعلية: **100 مرحلة** متدرجة من السهل جداً إلى «نخبة المعرفة»، أسئلة موثقة بمصادرها في **18 مجالاً و163 قسماً فرعياً** (منها مجالات جديدة: الذكاء الاصطناعي، علوم البيانات والإحصاء، الأمن السيبراني، الفضاء وعلم الفلك، الصحة والطب — ثقافة عامة لا نصيحة طبية — البيئة والطاقة، اللغات واللسانيات)، أيقونات منظمة موحدة لكل مجال، بثلاث لغات (العربية، الفرنسية، الإنجليزية)، تعمل كتطبيق ويب قابل للتثبيت (PWA) على الهاتف والحاسوب.
 
+## شرط أساسي — طبيعة الأسئلة وطريقة الإجابة (سياسة محتوى ملزمة)
+
+جميع أسئلة VISION ELITE **أسئلة معرفية وثقافية مكتوبة** بخيارات متعددة، وليست تمارين حسابية أو عمليات رياضية:
+
+- كل سؤال: سؤال مكتوب وواضح، **أربعة خيارات مكتوبة باللغة المختارة**، إجابة صحيحة واحدة، ثلاثة خيارات خاطئة لكن **منطقية ومن نفس نوع الإجابة** (عواصم مع عواصم، مؤلفون مع مؤلفين، مساجد مع مساجد)، و**شرح مختصر** للإجابة الصحيحة ومصدر.
+- الأنواع المسموح بها: المعلومات العامة، التاريخ والشخصيات، الدين الإسلامي، العلوم والاكتشافات، الجغرافيا والدول، الاقتصاد والأعمال، الرياضة، التكنولوجيا والذكاء الاصطناعي، القانون والمجتمع، الثقافة والفنون.
+- الأنواع الممنوعة: عمليات الجمع والطرح والضرب والقسمة، تمارين الحساب التقليدية، حل المعادلات، الأسئلة الحسابية الرقمية المتكررة، الأسئلة الفارغة أو غير المفهومة، وأسئلة التخمين دون معرفة. **الخيارات كلمات لا أرقام**: لا خيارات عددية أو كمية أو سنوات/تواريخ، ولا أرقام مكتوبة بالحروف.
+- الرياضيات كمجال معرفي مسموحة (تاريخ الرياضيات، العلماء، المفاهيم، النظريات) دون تحويل التطبيق إلى آلة تمارين حسابية.
+- المراحل 1–100 ترفع **مستوى المعرفة المطلوبة تدريجياً**، لا صعوبة العمليات الحسابية.
+- الهدف: تطبيق ثقافة ومعرفة واختبارات معلومات عامة، لا تطبيق تعليم حساب.
+- هذه القاعدة مطبقة برمجياً في `src/data/textual.js` ويفرضها `npm run validate` (يفشل عند أي خيار رقمي أو سؤال حسابي) واستيراد لوحة الإدارة (يرفضها برسالة واضحة).
+
 ## العدد الفعلي للأسئلة (بدون أرقام وهمية)
 
-- **المجموع الحالي: 70,007 سؤالاً** — العربية 47,578 · الفرنسية 11,245 · الإنجليزية 11,184
-- **1,400 سؤال منسّق** مكتوب ومراجَع يدوياً عبر المجالات الثمانية عشر (منها 60 للذكاء الاصطناعي)، لكل سؤال شرح ومصدر.
-- **68,742 سؤالاً مولّداً حتمياً** من قواعد بيانات حقائق موثقة ومسائل عددية صحيحة بالبناء مدمجة في الكود (عواصم وقارات وعملات الدول، العناصر الكيميائية، رياضيات وفيزياء وكيمياء، اقتصاد ومالية، تكنولوجيا وتحويلات ثنائية، جغرافيا وخرائط، تاريخ، رياضة، ثقافة وتقويم، حساب زكاة 2.5%، سياقات جزائرية بالدينار، فنون، قانون وانتخابات، ولايات الجزائر الـ58، سور القرآن الـ114 ترتيباً وآياتٍ ومكية/مدنية، الكواكب) — كل سؤال بشرح ومصدر، وبدون تكرار (يتحقق منها `npm run validate`).
+- **المجموع الحالي: 34,202 سؤالاً** — العربية 32,697 · الفرنسية 772 · الإنجليزية 733 (بعد حذف كل الأسئلة الحسابية وذات الخيارات الرقمية في v1.3؛ العدد الفعلي المعروض دائماً، والتعويض بأسئلة معرفية نصية إضافية مستمر)
+- **1,193 سؤالاً منسّقاً** مكتوباً ومراجَعاً يدوياً عبر المجالات الثمانية عشر، لكل سؤال شرح ومصدر (حُذفت منها الأسئلة ذات الخيارات الرقمية/التواريخ).
+- **33,685 سؤالاً مولّداً حتمياً** من قواعد بيانات حقائق موثقة مدمجة في الكود (دول العالم وعواصمها وقاراتها وعملاتها ولغاتها، المعالم الطبيعية والمشهورة والمدن، الحيوانات والنباتات وجسم الإنسان والفضاء والرياضات والأطباق العالمية، العناصر الكيميائية الـ118، عائلات اللغات وخطوطها، ولايات الجزائر الـ58 بمناطقها، العملات، الاختراعات، الأمثال العربية، مصطلحات 18 مجالاً بتعريفاتها، مفردات عربية/إنجليزية/فرنسية ومرادفات وأضداد وجمع، سور القرآن مكية/مدنية) — كل سؤال بخيارات كلمات مكتوبة ومشتتات منطقية من نفس النوع وشرح ومصدر، وبدون تكرار (يتحقق منها `npm run validate` الذي يفشل عند أي خيار رقمي أو سؤال حسابي).
 - الهدف المستقبلي **100,000 سؤال**: البنية جاهزة لذلك عبر الاستيراد الجماعي (CSV/JSON/Excel من لوحة الإدارة) وقاعدة البيانات السحابية. التطبيق يعرض دائماً العدد الفعلي فقط.
 
 ## ما يعمل الآن (النسخة المحلية أولاً — مجاناً بالكامل)
@@ -39,7 +51,7 @@
 
 - **التحميل:** https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk
 - التثبيت: حمّل الملف وافتحه؛ إذا طلب أندرويد السماح بالتثبيت من المتصفح («Install unknown apps») وافق ثم أكمل.
-- يُبنى الـAPK تلقائياً في GitHub Actions (`.github/workflows/build-apk.yml`: بناء ويب بمسارات نسبية، JDK 17، Gradle 8.7، `assembleDebug`) ويُنشر كأصل في إصدار `v1.0-android`. applicationId: `com.ommmaaar.visionelite`، الإصدار 1.2 (versionCode 3).
+- يُبنى الـAPK تلقائياً في GitHub Actions (`.github/workflows/build-apk.yml`: بناء ويب بمسارات نسبية، JDK 17، Gradle 8.7، `assembleDebug`) ويُنشر كأصل في إصدار `v1.0-android`. applicationId: `com.ommmaaar.visionelite`، الإصدار 1.3 (versionCode 4).
 - زر «تحميل تطبيق أندرويد (APK)» موجود أيضاً في الصفحة الرئيسية والإعدادات، ونسخة الويب قابلة للتثبيت كـPWA من المتصفح.
 
 ## تفعيل السحابة (Supabase) — الخطوة التالية
@@ -76,4 +88,4 @@ python3 scripts/make-icons.py   # توليد أيقونات PWA (يُشغَّل 
 
 ## English summary
 
-VISION ELITE is a knowledge-quiz platform with 100 progressive stages of 10 questions each (pass 8/10, 10 points per correct answer, stars per stage) and a **real, counted** question bank of **70,007 questions** (Arabic 47,578 · French 11,245 · English 11,184): 1,400 hand-curated questions across 18 categories / 163 subcategories (new: Artificial Intelligence, Data Science & Statistics, Cybersecurity, Space & Astronomy, Health & Medicine — general culture, not medical advice — Environment & Energy, Languages & Linguistics; organized unified SVG icons per category) plus 68,742 deterministically generated questions from embedded verified fact datasets and correct-by-construction numeric problems (capitals, elements, math/physics/chemistry, economics, technology, geography, history, sport, culture, zakat calculation, Algerian contexts, arts, law, Algeria's 58 wilayas, all 114 surahs, planets), each with explanation and source. **No login**: it opens straight to the home screen with an automatic local profile (editable name, admin panel reachable directly). It runs local-first on GitHub Pages (free), is installable as a PWA, ships an Android APK (native WebView wrapper in `android-app/`, built in GitHub Actions, published to the `v1.0-android` release), and includes a Supabase schema (`supabase/schema.sql`) for the cloud phase (global leaderboard, live multiplayer, cross-device sync) — Supabase has a free tier; paid tiers may apply at scale. The 100,000-question target is an architecture goal via bulk import, never a displayed fake number.
+VISION ELITE is a knowledge-quiz platform with 100 progressive stages of 10 questions each (pass 8/10, 10 points per correct answer, stars per stage) and a **real, counted** question bank of **34,202 questions** (Arabic 32,697 · French 772 · English 733) after v1.3 removed every arithmetic/numeric-option question: 1,193 hand-curated questions across 18 categories / 163 subcategories. **No login**: it opens straight to the home screen with an automatic local profile (editable name, admin panel reachable directly). It runs local-first on GitHub Pages (free), is installable as a PWA, ships an Android APK (native WebView wrapper in `android-app/`, built in GitHub Actions, published to the `v1.0-android` release), and includes a Supabase schema (`supabase/schema.sql`) for the cloud phase (global leaderboard, live multiplayer, cross-device sync) — Supabase has a free tier; paid tiers may apply at scale. The 100,000-question target is an architecture goal via bulk import, never a displayed fake number.

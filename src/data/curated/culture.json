@@ -34,23 +34,6 @@
     "lang": "ar"
   },
   {
-    "id": "cul-003",
-    "text": "كم عدد قارات العالم في التصنيف الشائع؟",
-    "options": [
-      "ست",
-      "سبع",
-      "خمس",
-      "ثمان"
-    ],
-    "correct": 1,
-    "explanation": "التصنيف الشائع سبع قارات.",
-    "category": "culture",
-    "subcategory": "معلومات عامة",
-    "difficulty": 1,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
     "id": "cul-004",
     "text": "ما عاصمة أستراليا؟",
     "options": [
@@ -85,23 +68,6 @@
     "lang": "ar"
   },
   {
-    "id": "cul-006",
-    "text": "في أي عام هبط الإنسان أول مرة على القمر؟",
-    "options": [
-      "1965",
-      "1959",
-      "1972",
-      "1969"
-    ],
-    "correct": 3,
-    "explanation": "أبولو 11 هبطت في يوليو 1969.",
-    "category": "culture",
-    "subcategory": "معلومات عامة",
-    "difficulty": 4,
-    "source": "وكالة ناسا",
-    "lang": "ar"
-  },
-  {
     "id": "cul-007",
     "text": "ما أصغر دولة في العالم مساحة؟",
     "options": [
@@ -115,23 +81,6 @@
     "category": "culture",
     "subcategory": "معلومات عامة",
     "difficulty": 5,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-008",
-    "text": "كم عظمة في جسم الإنسان البالغ عادة؟",
-    "options": [
-      "106",
-      "306",
-      "406",
-      "206"
-    ],
-    "correct": 3,
-    "explanation": "العدد الشائع 206 عظمات.",
-    "category": "culture",
-    "subcategory": "معلومات عامة",
-    "difficulty": 7,
     "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
@@ -150,23 +99,6 @@
     "subcategory": "معلومات عامة",
     "difficulty": 9,
     "source": "الإدارة الوطنية للمحيطات والغلاف الجوي",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-010",
-    "text": "قلب الأخطبوط عدد قلوبه:",
-    "options": [
-      "قلبان",
-      "قلب واحد",
-      "ثلاثة قلوب",
-      "أربعة قلوب"
-    ],
-    "correct": 2,
-    "explanation": "له ثلاثة قلوب ودم أزرق.",
-    "category": "culture",
-    "subcategory": "معلومات غريبة",
-    "difficulty": 3,
-    "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
   {
@@ -214,23 +146,6 @@
     ],
     "correct": 0,
     "explanation": "تشبه بصمات الإنسان إلى حد يصعب تمييزه.",
-    "category": "culture",
-    "subcategory": "معلومات غريبة",
-    "difficulty": 5,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-014",
-    "text": "أقصر حرب موثقة في التاريخ كانت بين بريطانيا وزنجبار عام 1896 ودامت نحو:",
-    "options": [
-      "38 دقيقة",
-      "يومين",
-      "أسبوعا",
-      "شهرا"
-    ],
-    "correct": 0,
-    "explanation": "دامت أقل من ساعة.",
     "category": "culture",
     "subcategory": "معلومات غريبة",
     "difficulty": 5,
@@ -714,23 +629,6 @@
     "lang": "ar"
   },
   {
-    "id": "cul-043",
-    "text": "اكتشاف إشعاع الخلفية الكونية الميكروي كان عام:",
-    "options": [
-      "1965",
-      "1905",
-      "2015",
-      "1990"
-    ],
-    "correct": 0,
-    "explanation": "اكتشفه بنزياس وويلسون.",
-    "category": "culture",
-    "subcategory": "الاكتشافات",
-    "difficulty": 6,
-    "source": "مؤسسة نوبل",
-    "lang": "ar"
-  },
-  {
     "id": "cul-044",
     "text": "مدينة البتراء الأثرية تقع في:",
     "options": [
@@ -850,23 +748,6 @@
     "lang": "ar"
   },
   {
-    "id": "cul-051",
-    "text": "كتاب أصل الأنواع لداروين نشر عام:",
-    "options": [
-      "1953",
-      "1859",
-      "1759",
-      "1905"
-    ],
-    "correct": 1,
-    "explanation": "أسس نظرية التطور بالانتقاء الطبيعي.",
-    "category": "culture",
-    "subcategory": "الكتب والمؤلفات",
-    "difficulty": 5,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
     "id": "cul-052",
     "text": "من مؤلف دون كيخوته؟",
     "options": [
@@ -915,23 +796,6 @@
     "subcategory": "الكتب والمؤلفات",
     "difficulty": 8,
     "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-055",
-    "text": "كم عدد حروف الأبجدية العربية الأساسية؟",
-    "options": [
-      "30",
-      "28",
-      "32",
-      "26"
-    ],
-    "correct": 1,
-    "explanation": "ثمانية وعشرون حرفا.",
-    "category": "culture",
-    "subcategory": "اللغات",
-    "difficulty": 2,
-    "source": "اليونسكو",
     "lang": "ar"
   },
   {
@@ -1017,40 +881,6 @@
     "subcategory": "اللغات",
     "difficulty": 5,
     "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-061",
-    "text": "اللغة الأمازيغية في الجزائر أصبحت لغة وطنية رسمية بموجب دستور:",
-    "options": [
-      "2016",
-      "1963",
-      "1996",
-      "1989"
-    ],
-    "correct": 0,
-    "explanation": "كرسها تعديل 2016 لغة وطنية ورسمية.",
-    "category": "culture",
-    "subcategory": "اللغات",
-    "difficulty": 6,
-    "source": "الجمهورية الجزائرية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-062",
-    "text": "عدد لغات العالم الحية يقدر بنحو:",
-    "options": [
-      "7000",
-      "70",
-      "70000",
-      "700"
-    ],
-    "correct": 0,
-    "explanation": "نحو سبعة آلاف لغة حية.",
-    "category": "culture",
-    "subcategory": "اللغات",
-    "difficulty": 8,
-    "source": "اليونسكو",
     "lang": "ar"
   },
   {
@@ -1343,23 +1173,6 @@
     "lang": "ar"
   },
   {
-    "id": "cul-080",
-    "text": "إذا كان عمر أب ضعف عمر ابنه، والابن عمره 15، فعمر الأب:",
-    "options": [
-      "25",
-      "45",
-      "30",
-      "35"
-    ],
-    "correct": 2,
-    "explanation": "الضعف يعني 15 في 2 يساوي 30.",
-    "category": "culture",
-    "subcategory": "الألغاز",
-    "difficulty": 6,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
     "id": "cul-081",
     "text": "أخت خالك وليست خالتك، من هي؟",
     "options": [
@@ -1373,40 +1186,6 @@
     "category": "culture",
     "subcategory": "الألغاز",
     "difficulty": 8,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-082",
-    "text": "كم دقيقة في الساعة الواحدة؟",
-    "options": [
-      "60",
-      "100",
-      "90",
-      "120"
-    ],
-    "correct": 0,
-    "explanation": "الساعة ستون دقيقة.",
-    "category": "culture",
-    "subcategory": "المعرفة اليومية",
-    "difficulty": 1,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-083",
-    "text": "عند أي درجة مئوية يغلي الماء عند مستوى سطح البحر؟",
-    "options": [
-      "120",
-      "100",
-      "90",
-      "80"
-    ],
-    "correct": 1,
-    "explanation": "يغلي الماء عند 100 درجة مئوية.",
-    "category": "culture",
-    "subcategory": "المعرفة اليومية",
-    "difficulty": 2,
     "source": "الموسوعة البريطانية",
     "lang": "ar"
   },
@@ -1428,23 +1207,6 @@
     "lang": "ar"
   },
   {
-    "id": "cul-085",
-    "text": "كم يوما في السنة الكبيسة؟",
-    "options": [
-      "367",
-      "365",
-      "364",
-      "366"
-    ],
-    "correct": 3,
-    "explanation": "يضاف يوم 29 فبراير.",
-    "category": "culture",
-    "subcategory": "المعرفة اليومية",
-    "difficulty": 3,
-    "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
     "id": "cul-086",
     "text": "الفيتامين الذي ينتجه الجلد بمساعدة الشمس هو:",
     "options": [
@@ -1462,23 +1224,6 @@
     "lang": "ar"
   },
   {
-    "id": "cul-087",
-    "text": "رقم الطوارئ الموحد في الاتحاد الأوروبي هو:",
-    "options": [
-      "999",
-      "112",
-      "100",
-      "911"
-    ],
-    "correct": 1,
-    "explanation": "112 يعمل في دول الاتحاد الأوروبي.",
-    "category": "culture",
-    "subcategory": "المعرفة اليومية",
-    "difficulty": 4,
-    "source": "الاتحاد الأوروبي",
-    "lang": "ar"
-  },
-  {
     "id": "cul-088",
     "text": "أي إشارة مرور تعني قف إلزاميا؟",
     "options": [
@@ -1493,23 +1238,6 @@
     "subcategory": "المعرفة اليومية",
     "difficulty": 5,
     "source": "الموسوعة البريطانية",
-    "lang": "ar"
-  },
-  {
-    "id": "cul-089",
-    "text": "كم لترا في المتر المكعب الواحد؟",
-    "options": [
-      "100",
-      "10000",
-      "10",
-      "1000"
-    ],
-    "correct": 3,
-    "explanation": "المتر المكعب ألف لتر.",
-    "category": "culture",
-    "subcategory": "المعرفة اليومية",
-    "difficulty": 6,
-    "source": "المكتب الدولي للأوزان والمقاييس",
     "lang": "ar"
   },
   {
