@@ -89,6 +89,7 @@ export function drawLogoMark(x, cx, cy, size) {
   x.lineTo(48.8, 12.4); x.lineTo(45.8, 11.2); x.lineTo(48.8, 10); x.closePath(); x.fill();
   x.restore();
 }
+let _audioCtx = null; // v1.5.0: was undeclared (strict-mode ReferenceError, sound never played)
 export function beep(ok, enabled) { if (!enabled) return; try {
   _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
   if (_audioCtx.state === 'suspended') _audioCtx.resume();

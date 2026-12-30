@@ -784,7 +784,7 @@ export function Quiz({ quiz, setQuiz, T, lang, sound, vibration, finishQuiz, set
         {quiz.mode === 'stage' && !quiz.passed && <button className="btn gold" onClick={() => { const tier = tierOfStage(quiz.stage); startQuiz({ mode: 'stage', stage: quiz.stage, title: quiz.title, count: 10, diffRange: tier.diff }); }}>{T('retry')}</button>}
         {quiz.mode === 'stage' && quiz.passed && quiz.stage < 100 && <button className="btn gold" onClick={() => { const s = quiz.stage + 1; startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 10, diffRange: tierOfStage(s).diff }); }}>{T('next')}: {quiz.stage + 1}</button>}
         <button className="btn gold" onClick={shareResult}><Icon name="share" size={16} /> {T('shareResult')}</button>
-        <button className="btn" onClick={() => goView('home')}>{T('home')}</button>
+        <button className="btn" onClick={() => setView('home')}>{T('home')}</button>
         <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
       </div></div>
       <h2>{T('review')}</h2>
@@ -832,7 +832,7 @@ export function Quiz({ quiz, setQuiz, T, lang, sound, vibration, finishQuiz, set
           <button className="btn ghost small" onClick={() => report('مرجع غير موثوق')}>مرجع</button></div>
       </div>)}
     </div>
-    <button className="btn ghost" onClick={() => goView('home')}>{T('back')}</button>
+    <button className="btn ghost" onClick={() => setView('home')}>{T('back')}</button>
   </div>);
 }
 
