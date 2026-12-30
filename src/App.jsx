@@ -1,0 +1,757 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { CATEGORIES, catById, TIERS, tierOfStage, levelOf } from './data/taxonomy.js';
+import { buildBank, bankStats } from './data/bank.js';
+import { REFERENCES } from './data/references.js';
+import { rng, shuffle } from './data/generators.js';
+import { t } from './i18n.js';
+import { loadDb, saveDb, hashPassword, newUser, uid, notify, idbPut, idbAll, idbDelete, supabaseConfigured } from './store.js';
+
+const BADGES = [
+  { id: 'first-stage', icon: 'flag', ar: 'أول مرحلة', fr: 'Premier niveau', en: 'First stage', test: (u) => Object.keys(u.completedStages).length >= 1 },
+  { id: 'stages-10', icon: 'medal', ar: '10 مراحل', fr: '10 niveaux', en: '10 stages', test: (u) => Object.keys(u.completedStages).length >= 10 },
+  { id: 'stages-25', icon: 'medal', ar: '25 مرحلة', fr: '25 niveaux', en: '25 stages', test: (u) => Object.keys(u.completedStages).length >= 25 },
+  { id: 'stages-50', icon: 'trophy', ar: '50 مرحلة', fr: '50 niveaux', en: '50 stages', test: (u) => Object.keys(u.completedStages).length >= 50 },
+  { id: 'stages-75', icon: 'trophy', ar: '75 مرحلة', fr: '75 niveaux', en: '75 stages', test: (u) => Object.keys(u.completedStages).length >= 75 },
+  { id: 'perfect', icon: 'star', ar: 'مرحلة كاملة دون خطأ', fr: 'Niveau parfait', en: 'Perfect stage', test: (u) => Object.values(u.completedStages).some((s) => s.best === 20) },
+  { id: 'points-1000', icon: 'chart', ar: '1000 نقطة', fr: '1000 points', en: '1000 points', test: (u) => u.points >= 1000 },
+  { id: 'points-5000', icon: 'chart', ar: '5000 نقطة', fr: '5000 points', en: '5000 points', test: (u) => u.points >= 5000 },
+  { id: 'answered-500', icon: 'bulb', ar: '500 سؤال مجاب', fr: '500 réponses', en: '500 answered', test: (u) => u.answered >= 500 },
+  { id: 'answered-2000', icon: 'bulb', ar: '2000 سؤال مجاب', fr: '2000 réponses', en: '2000 answered', test: (u) => u.answered >= 2000 },
+  { id: 'master', icon: 'crown', ar: 'VISION ELITE MASTER', fr: 'VISION ELITE MASTER', en: 'VISION ELITE MASTER', test: (u) => u.master },
+];
+const ICONS = {
+  moon: 'M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z', flask: 'M10 3h4M11 3v6l-5.5 9A2 2 0 0 0 7.2 21h9.6a2 2 0 0 0 1.7-3L13 9V3M8 15h8',
+  scroll: 'M6 4h13v13a3 3 0 0 1-3 3H6zM6 4a2 2 0 1 0 0 4h13', globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z',
+  chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.7.6-1 1.5-1 2.5H9c0-1-.3-1.9-1-2.5A6 6 0 0 1 12 3z',
+  trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 5H4a3 3 0 0 0 3 5M17 5h3a3 3 0 0 1-3 5', chip: 'M7 7h10v10H7zM10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3',
+  scale: 'M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0L5 6zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0L19 6z',
+  palette: 'M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3.5 3H15a2.5 2.5 0 0 0-2 4c.4.6 0 2-1 2z', flag: 'M5 21V4h12l-2.5 4L17 12H5',
+  medal: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 21l5-2.5L17 21l-1.5-7', star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z',
+  crown: 'M3 18h18M4 18 3 7l6 5 3-7 3 7 6-5-1 11z', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+  play: 'M7 4l13 8-13 8z', book: 'M5 4h13v16H5zM5 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2', user: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1',
+  bell: 'M18 16H6c1.5-2 2-4 2-7a4 4 0 0 1 8 0c0 3 .5 5 2 7zM10 20a2 2 0 0 0 4 0', search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+  spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8',
+  heart: 'M12 20.5C6 16.5 3 13.3 3 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 9 3.6c0 3.7-3 6.9-9 10.9z', check: 'M4 12.5 9.5 18 20 6.5', x: 'M6 6l12 12M18 6 6 18',
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-3.5 4-5 7-5s6 1.5 7 5M17 11a4 4 0 0 0-2-7.5M22 21c-.7-2.8-2.3-4.3-4.5-4.8',
+};
+const Icon = ({ name, size = 22 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONS[name] || ICONS.star} /></svg>);
+export const Logo = ({ size = 44 }) => (
+  <svg width={size} height={size} viewBox="0 0 64 64" aria-label="VISION ELITE">
+    <rect x="2" y="2" width="60" height="60" rx="14" fill="#0a1f44" />
+    <path d="M18 14l14 12L46 14" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M8 40c7-8 15-12 24-12s17 4 24 12c-7 8-15 12-24 12S15 48 8 40z" fill="none" stroke="#d4af37" strokeWidth="3.5" />
+    <circle cx="32" cy="40" r="7" fill="none" stroke="#d4af37" strokeWidth="3" /><circle cx="32" cy="40" r="3" fill="#d4af37" />
+  </svg>);
+
+function beep(ok, enabled) { if (!enabled) return; try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(); const g = ctx.createGain(); o.frequency.value = ok ? 880 : 220; o.type = 'sine'; g.gain.value = 0.08; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.18); } catch {} }
+const seedFromStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+function pickQuestions(bank, { count, lang, category, diffRange, seed }) {
+  const rand = rng(seed || Math.floor(Math.random() * 1e9));
+  let pool = bank.filter((q) => (q.lang || 'ar') === lang);
+  if (category) pool = pool.filter((q) => q.category === category);
+  if (diffRange) pool = pool.filter((q) => q.difficulty >= diffRange[0] && q.difficulty <= diffRange[1]);
+  if (pool.length < count) { // widen difficulty, then language
+    let wide = bank.filter((q) => (q.lang || 'ar') === lang && (!category || q.category === category));
+    if (wide.length < count) wide = bank.filter((q) => !category || q.category === category);
+    pool = wide;
+  }
+  if (!category) { // mix categories round-robin
+    const byCat = {}; shuffle(pool, rand).forEach((q) => { (byCat[q.category] = byCat[q.category] || []).push(q); });
+    const cats = shuffle(Object.keys(byCat), rand); const out = []; let i = 0;
+    while (out.length < Math.min(count, pool.length)) { let added = false;
+      for (const c of cats) { if (byCat[c][i]) { out.push(byCat[c][i]); added = true; if (out.length >= count) break; } }
+      if (!added) break; i++; }
+    return out;
+  }
+  return shuffle(pool, rand).slice(0, count);
+}
+const fmtDate = (ts) => new Date(ts).toLocaleDateString('ar-DZ');
+
+export default function App() {
+  const [db, setDb] = useState(loadDb);
+  const [view, setView] = useState('home');
+  const [lang, setLang] = useState(() => localStorage.getItem('ve-lang') || 'ar');
+  const [theme, setTheme] = useState(() => localStorage.getItem('ve-theme') || 'dark');
+  const [sound, setSound] = useState(() => localStorage.getItem('ve-sound') !== '0');
+  const [quiz, setQuiz] = useState(null);
+  const [toast, setToast] = useState('');
+  const [pendingChallenge, setPendingChallenge] = useState(null);
+  const T = (k) => t(lang, k);
+  const user = db.users.find((u) => u.id === db.session) || null;
+  const bank = useMemo(() => buildBank(db.customQuestions, db.unpublished), [db.customQuestions, db.unpublished]);
+  const stats = useMemo(() => bankStats(bank), [bank]);
+
+  useEffect(() => { saveDb(db); }, [db]);
+  useEffect(() => { localStorage.setItem('ve-lang', lang); document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr'; }, [lang]);
+  useEffect(() => { localStorage.setItem('ve-theme', theme); document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => { localStorage.setItem('ve-sound', sound ? '1' : '0'); }, [sound]);
+  useEffect(() => { const p = new URLSearchParams(location.search).get('challenge');
+    if (p) { try { setPendingChallenge(JSON.parse(decodeURIComponent(escape(atob(p))))); } catch {} } }, []);
+  const say = (m) => { setToast(m); setTimeout(() => setToast(''), 3500); };
+  const updateUser = (fn) => setDb((d) => { const nd = { ...d, users: d.users.map((u) => (u.id === d.session ? fn({ ...u }) : u)) }; return nd; });
+
+  const qotd = useMemo(() => { const pool = bank.filter((q) => (q.lang || 'ar') === lang && q.difficulty <= 6); const p = pool.length ? pool : bank;
+    return p[seedFromStr(new Date().toISOString().slice(0, 10)) % p.length]; }, [bank, lang]);
+
+  function startQuiz(cfg) {
+    const questions = cfg.questions || pickQuestions(bank, { count: cfg.count || 10, lang, category: cfg.category, diffRange: cfg.diffRange, seed: cfg.seed });
+    if (!questions.length) { say('لا توجد أسئلة كافية'); return; }
+    setQuiz({ ...cfg, questions, idx: 0, answers: [], picked: null, startedAt: Date.now(), timeLeft: cfg.timerPerQ || null, finished: false });
+    setView('quiz');
+  }
+  function finishQuiz(q, answers) {
+    const correct = answers.filter((a, i) => a === q.questions[i].correct).length;
+    const total = q.questions.length; const pct = Math.round((correct / total) * 100);
+    let points = correct * 5; const notes = [];
+    const isStage = q.mode === 'stage'; const passed = isStage ? pct >= 80 : null;
+    if (isStage && correct === total) { points += 50; notes.push('مكافأة مرحلة كاملة دون خطأ: +50'); }
+    setDb((d) => {
+      const users = d.users.map((u) => {
+        if (u.id !== d.session) return u;
+        const nu = { ...u, completedStages: { ...u.completedStages }, catStats: { ...u.catStats }, history: [...u.history], badges: [...u.badges], challengeHistory: [...(u.challengeHistory || [])] };
+        nu.answered += total; nu.correct += correct; nu.wrong += total - correct; nu.points += points;
+        q.questions.forEach((qq, i) => { const cs = nu.catStats[qq.category] || { a: 0, c: 0 }; cs.a++; if (answers[i] === qq.correct) cs.c++; nu.catStats[qq.category] = cs; });
+        if (isStage && passed) {
+          const prev = nu.completedStages[q.stage];
+          nu.completedStages[q.stage] = { best: Math.max(prev?.best || 0, correct), at: Date.now() };
+          if (q.stage >= nu.currentStage && q.stage < 100) nu.currentStage = q.stage + 1;
+          if (q.stage % 10 === 0 && !prev) { nu.points += 100; points += 100; notes.push('مكافأة إكمال 10 مراحل: +100'); }
+          if (q.stage === 100) { nu.master = true; }
+        }
+        nu.history.unshift({ at: Date.now(), mode: q.mode, title: q.title, correct, total, points });
+        nu.history = nu.history.slice(0, 300);
+        if (q.challenge) nu.challengeHistory.unshift({ at: Date.now(), from: q.challenge.from, myScore: correct, theirScore: q.challenge.score, total });
+        for (const b of BADGES) if (!nu.badges.includes(b.id) && b.test(nu)) { nu.badges.push(b.id); notes.push('وسام جديد: ' + b[lang]); }
+        return nu;
+      });
+      const nd = { ...d, users };
+      if (isStage && passed && q.stage < 100) notify(nd, d.session, `فتحت المرحلة ${q.stage + 1}! أحسنت.`);
+      if (isStage && q.stage === 100 && passed) notify(nd, d.session, 'مبروك! حصلت على لقب VISION ELITE MASTER');
+      notes.forEach((n) => notify(nd, d.session, n));
+      return nd;
+    });
+    setQuiz({ ...q, answers, finished: true, correct, pct, points, passed, notes });
+  }
+
+  if (!user) return <Auth db={db} setDb={setDb} lang={lang} setLang={setLang} T={T} stats={stats} say={say} toast={toast} />;
+  const myNotifs = db.notifications.filter((n) => n.userId === user.id);
+  const unread = myNotifs.filter((n) => !n.read).length;
+  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
+  if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <button className="brand" onClick={() => setView('home')}><Logo size={40} /><span><b>VISION ELITE</b><small>{T('tagline')}</small></span></button>
+        <div className="top-actions">
+          <span className="pill gold">{user.points} {T('points')}</span>
+          <span className="pill">{levelOf(user.points, user.master).names[lang]}</span>
+          <button className="icon-btn" onClick={() => setView('notifications')} aria-label={T('notifications')}><Icon name="bell" />{unread > 0 && <em className="dot">{unread}</em>}</button>
+          <button className="icon-btn" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={T('theme')}>{theme === 'dark' ? '☀' : '☾'}</button>
+          <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label={T('language')}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
+        </div>
+      </header>
+      <nav className="mainnav">{nav.map(([v, ic, label]) => <button key={v} className={view === v ? 'active' : ''} onClick={() => setView(v)}><Icon name={ic} size={18} />{label}</button>)}</nav>
+      {pendingChallenge && view !== 'quiz' && (
+        <div className="banner">{T('friendChallenge')}: {pendingChallenge.from} — {pendingChallenge.n} {T('questions')}
+          <button className="btn gold" onClick={() => { const c = pendingChallenge; setPendingChallenge(null);
+            startQuiz({ mode: 'challenge', title: T('friendChallenge'), count: c.n, seed: c.seed, category: c.cat || undefined, challenge: c }); }}>{T('start')}</button>
+          <button className="btn ghost" onClick={() => setPendingChallenge(null)}>{T('cancel')}</button></div>)}
+      <main>
+        {view === 'home' && <Home {...{ user, T, lang, stats, bank, qotd, setView, startQuiz, db }} />}
+        {view === 'stages' && <Stages {...{ user, T, lang, startQuiz }} />}
+        {view === 'play' && <Play {...{ T, lang, startQuiz, bank, say, user, db, setDb }} />}
+        {view === 'categories' && <Categories {...{ T, lang, stats, startQuiz, bank }} />}
+        {view === 'leaderboard' && <Leaderboard {...{ T, lang, db, user }} />}
+        {view === 'library' && <Library {...{ T, lang, say }} />}
+        {view === 'assistant' && <Assistant {...{ T, lang, user, bank, startQuiz, db, setDb, say, setView }} />}
+        {view === 'search' && <SearchView {...{ T, lang, bank, user, updateUser, say }} />}
+        {view === 'profile' && <Profile {...{ T, lang, user, bank, updateUser, say, setView, startQuiz }} />}
+        {view === 'settings' && <Settings {...{ T, lang, setLang, theme, setTheme, sound, setSound, db, setDb, user, updateUser, say }} />}
+        {view === 'notifications' && <Notifications {...{ T, db, setDb, user, say }} />}
+        {view === 'admin' && <Admin {...{ T, lang, db, setDb, user, bank, stats, say }} />}
+        {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, updateUser, db, setDb, say, startQuiz }} />}
+      </main>
+      <footer>VISION ELITE © {new Date().getFullYear()} — {stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</footer>
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+function Auth({ db, setDb, lang, setLang, T, stats, say, toast }) {
+  const [mode, setMode] = useState('login'); const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
+  async function submit(e) { e.preventDefault();
+    const h = await hashPassword(pw);
+    if (mode === 'register') {
+      if (db.users.some((u) => u.email === email.toLowerCase())) return say('هذا البريد مسجل من قبل');
+      if (pw.length < 6) return say('كلمة المرور 6 أحرف على الأقل');
+      const u = newUser(name || email.split('@')[0], email, h, db.users.length === 0);
+      setDb((d) => ({ ...d, users: [...d.users, u], session: u.id }));
+      say(db.users.length === 0 ? 'مرحباً! أنت أول حساب، لذا أنت المدير العام (Admin)' : 'تم إنشاء حسابك');
+    } else {
+      const u = db.users.find((x) => x.email === email.toLowerCase() && x.passHash === h);
+      if (!u) return say('بيانات الدخول غير صحيحة');
+      if (u.suspended) return say('هذا الحساب موقوف من الإدارة');
+      setDb((d) => ({ ...d, session: u.id }));
+    } }
+  return (<div className="auth-wrap"><div className="auth-card">
+    <Logo size={84} /><h1>VISION ELITE</h1><p>{T('tagline')}</p>
+    <p className="muted">{T('actualCount')}: <b>{stats.total.toLocaleString()}</b> · {T('targetNote')}</p>
+    <div className="tabs"><button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>{T('login')}</button>
+      <button className={mode === 'register' ? 'active' : ''} onClick={() => setMode('register')}>{T('register')}</button></div>
+    <form onSubmit={submit}>
+      {mode === 'register' && <input required placeholder={T('name')} value={name} onChange={(e) => setName(e.target.value)} />}
+      <input required type="email" placeholder={T('email')} value={email} onChange={(e) => setEmail(e.target.value)} />
+      <input required type="password" placeholder={T('password')} value={pw} onChange={(e) => setPw(e.target.value)} />
+      <button className="btn gold big">{mode === 'login' ? T('login') : T('register')}</button>
+    </form>
+    <select value={lang} onChange={(e) => setLang(e.target.value)}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
+    <p className="muted small">{T('localNote')}</p>
+    {toast && <div className="toast">{toast}</div>}
+  </div></div>);
+}
+
+function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
+  const done = Object.keys(user.completedStages).length;
+  const leaders = [...db.users].sort((a, b) => b.points - a.points).slice(0, 5);
+  const latest = bank.slice(-6).reverse();
+  return (<div className="page">
+    <section className="hero"><Logo size={72} /><div><h1>{T('welcome')}، {user.name}</h1><p>{T('tagline')}</p>
+      <div className="row"><span className="pill gold">{T('currentStage')}: {user.master ? '100 ✓' : user.currentStage} / 100</span>
+      <span className="pill">{user.points} {T('points')}</span><span className="pill">{levelOf(user.points, user.master).names[lang]}</span></div>
+      <div className="progress"><i style={{ width: done + '%' }} /></div><small>{T('progress')}: {done}%</small>
+      <div className="row"><button className="btn gold big" onClick={() => { const s = Math.min(user.currentStage, 100); const tier = tierOfStage(s);
+        startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 20, diffRange: tier.diff }); }}>{T('continueChallenge')}</button>
+      <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button></div></div></section>
+    <section className="grid2">
+      <div className="card"><h3><Icon name="star" /> {T('questionOfDay')}</h3>{qotd && <><p>{qotd.text}</p>
+        <button className="btn gold" onClick={() => startQuiz({ mode: 'qotd', title: T('questionOfDay'), questions: [qotd] })}>{T('start')}</button></>}</div>
+      <div className="card"><h3><Icon name="chart" /> {T('encyclopediaStats')}</h3>
+        <p>{T('actualCount')}: <b>{stats.total.toLocaleString()}</b></p>
+        <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
+        <p className="muted small">{T('targetNote')}</p></div>
+    </section>
+    <h2>{T('categories')}</h2>
+    <section className="cat-grid">{CATEGORIES.map((c) => (
+      <button key={c.id} className="cat-card" style={{ '--c': c.color }} onClick={() => setView('categories')}>
+        <Icon name={c.icon} size={30} /><b>{c.names[lang]}</b><small>{(stats.byCat[c.id] || 0).toLocaleString()} {T('questions')}</small></button>))}</section>
+    <section className="grid2">
+      <div className="card"><h3>{T('randomTests')} / {T('competitions')}</h3><div className="row wrap">
+        {[10, 20, 50, 100].map((n) => <button key={n} className="btn" onClick={() => startQuiz({ mode: 'random', title: `${T('random')} ${n}`, count: n })}>{n} {T('questions')}</button>)}
+        <button className="btn gold" onClick={() => setView('play')}>{T('competitions')}</button></div></div>
+      <div className="card"><h3>{T('leaderboard')}</h3>{leaders.map((u, i) => <div key={u.id} className="lb-row"><span>{i + 1}. {u.name}</span><b>{u.points}</b></div>)}
+        <button className="btn ghost" onClick={() => setView('leaderboard')}>{T('leaderboard')}</button></div>
+    </section>
+    <section className="grid2">
+      <div className="card"><h3>{T('latestQuestions')}</h3>{latest.map((q) => <p key={q.id} className="muted">• {q.text}</p>)}</div>
+      <div className="card"><h3>{T('references')} / {T('assistant')}</h3><div className="row wrap">
+        <button className="btn" onClick={() => setView('library')}>{T('library')}</button>
+        <button className="btn gold" onClick={() => setView('assistant')}>{T('assistant')}</button>
+        <button className="btn" onClick={() => setView('search')}>{T('search')}</button></div>
+        <p className="muted small">{T('localNote')}</p></div>
+    </section>
+  </div>);
+}
+
+function Stages({ user, T, lang, startQuiz }) {
+  const done = Object.keys(user.completedStages).length;
+  return (<div className="page"><h1>{T('stageMap')}</h1>
+    <div className="progress"><i style={{ width: done + '%' }} /></div><p>{T('progress')}: {done}% — {done}/100</p>
+    {TIERS.map((tier) => (<section key={tier.from}><h2>{tier.from}–{tier.to} · {tier.names[lang]}</h2>
+      <div className="stage-grid">{Array.from({ length: 10 }, (_, i) => tier.from + i).map((s) => {
+        const completed = user.completedStages[s]; const current = s === user.currentStage && !user.master; const locked = s > user.currentStage && !completed;
+        return (<button key={s} disabled={locked} className={`stage ${completed ? 'done' : ''} ${current ? 'current' : ''} ${locked ? 'locked' : ''}`}
+          onClick={() => startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s} — ${tier.names[lang]}`, count: 20, diffRange: tier.diff })}>
+          {locked ? <Icon name="lock" size={18} /> : completed ? <Icon name="check" size={18} /> : null}<b>{s}</b>
+          <small>{completed ? `${completed.best}/20` : locked ? T('locked') : tier.names[lang]}</small>
+          {s % 10 === 0 && <small className="gold-text">+100</small>}</button>); })}</div></section>))}
+    <p className="muted">كل مرحلة: 20 سؤالاً من مجالات مختلفة، النجاح بـ 80% على الأقل، 5 نقاط لكل إجابة صحيحة. المرحلة 100 تمنح لقب VISION ELITE MASTER وشهادة رقمية.</p>
+  </div>);
+}
+
+function Quiz({ quiz, setQuiz, T, lang, sound, finishQuiz, setView, user, updateUser, db, setDb, say, startQuiz }) {
+  const q = quiz.questions[quiz.idx];
+  useEffect(() => {
+    if (quiz.finished || !quiz.timerPerQ) return;
+    if (quiz.timeLeft === null) { setQuiz({ ...quiz, timeLeft: quiz.timerPerQ }); return; }
+    if (quiz.timeLeft <= 0) { answer(-1); return; }
+    const id = setTimeout(() => setQuiz((s) => (s && !s.finished ? { ...s, timeLeft: s.timeLeft - 1 } : s)), 1000);
+    return () => clearTimeout(id);
+  }, [quiz.timeLeft, quiz.idx, quiz.finished]);
+  function answer(i) {
+    if (quiz.picked !== null && i !== -1) return;
+    const answers = [...quiz.answers, i];
+    beep(i === q.correct, sound);
+    if (quiz.suddenDeath && i !== q.correct) { finishQuiz(quiz, answers); return; }
+    setQuiz({ ...quiz, picked: i, answers });
+  }
+  function next() {
+    if (quiz.idx + 1 >= quiz.questions.length) finishQuiz(quiz, quiz.answers);
+    else setQuiz({ ...quiz, idx: quiz.idx + 1, picked: null, timeLeft: quiz.timerPerQ || null });
+  }
+  function report(reason) {
+    setDb((d) => ({ ...d, reports: [{ id: uid(), qid: q.id, text: q.text, reason, by: user.name, at: Date.now(), status: 'open' }, ...d.reports] }));
+    say('تم إرسال البلاغ إلى الإدارة');
+  }
+  if (quiz.finished) {
+    const ch = quiz.challenge;
+    return (<div className="page"><div className="card center">
+      <h1>{T('result')}: {quiz.correct}/{quiz.questions.length} ({quiz.pct}%)</h1>
+      <p className="big-points">+{quiz.points} {T('points')}</p>
+      {quiz.mode === 'stage' && <p className={quiz.passed ? 'ok' : 'bad'}>{quiz.passed ? T('passed') : T('failed')}</p>}
+      {quiz.notes?.map((n, i) => <p key={i} className="gold-text">{n}</p>)}
+      {ch && <div className="card"><p>{T('yourScore')}: <b>{quiz.correct}</b> · {T('opponentScore')} ({ch.from}): <b>{ch.score}</b></p>
+        <p className="ok">{quiz.correct > ch.score ? `${T('winner')}: ${user.name}` : quiz.correct < ch.score ? `${T('winner')}: ${ch.from}` : 'تعادل!'}</p></div>}
+      {quiz.mode === 'stage' && quiz.stage === 100 && quiz.passed && <Certificate user={user} score={quiz.correct} T={T} />}
+      <div className="row wrap center-row">
+        {quiz.mode === 'stage' && !quiz.passed && <button className="btn gold" onClick={() => { const tier = tierOfStage(quiz.stage); startQuiz({ mode: 'stage', stage: quiz.stage, title: quiz.title, count: 20, diffRange: tier.diff }); }}>{T('retry')}</button>}
+        {quiz.mode === 'stage' && quiz.passed && quiz.stage < 100 && <button className="btn gold" onClick={() => { const s = quiz.stage + 1; startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 20, diffRange: tierOfStage(s).diff }); }}>{T('next')}: {quiz.stage + 1}</button>}
+        <button className="btn" onClick={() => setView('home')}>{T('home')}</button>
+        <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
+      </div></div>
+      <h2>{T('review')}</h2>
+      {quiz.questions.map((qq, i) => (<div key={qq.id + i} className="card">
+        <p><b>{i + 1}. {qq.text}</b></p>
+        <p className={quiz.answers[i] === qq.correct ? 'ok' : 'bad'}>{quiz.answers[i] === qq.correct ? T('correct') : T('wrong')} — {qq.options[qq.correct]}</p>
+        {quiz.answers[i] !== qq.correct && quiz.answers[i] >= 0 && <p className="muted">إجابتك: {qq.options[quiz.answers[i]]}</p>}
+        <p>{T('explanation')}: {qq.explanation}</p><p className="muted small">{T('source')}: {qq.source} · {catById[qq.category]?.names[lang]} / {qq.subcategory}</p>
+        <div className="row"><button className="btn ghost small" onClick={() => { updateUser((u) => ({ ...u, favorites: u.favorites.includes(qq.id) ? u.favorites.filter((f) => f !== qq.id) : [...u.favorites, qq.id] })); say(T('favorites')); }}><Icon name="heart" size={16} /></button>
+        <button className="btn ghost small" onClick={() => setDb((d) => ({ ...d, reports: [{ id: uid(), qid: qq.id, text: qq.text, reason: 'سؤال/إجابة خاطئة', by: user.name, at: Date.now(), status: 'open' }, ...d.reports] }))}>{T('report')}</button></div>
+      </div>))}
+    </div>);
+  }
+  if (!q) return null;
+  return (<div className="page quiz-page">
+    <div className="row space"><h2>{quiz.title}</h2><span className="pill">{quiz.idx + 1} / {quiz.questions.length}</span>
+      {quiz.timerPerQ && <span className={`pill ${quiz.timeLeft <= 3 ? 'danger' : ''}`}><Icon name="clock" size={16} /> {quiz.timeLeft}s</span>}</div>
+    <div className="progress"><i style={{ width: ((quiz.idx) / quiz.questions.length) * 100 + '%' }} /></div>
+    <div className="card question-card">
+      <p className="muted small">{catById[q.category]?.names[lang]} / {q.subcategory} · {T('difficulty')}: {q.difficulty}/10{q.aiGenerated ? ` · ${T('aiBadge')}` : ''}</p>
+      <h2 className="q-text">{q.text}</h2>
+      <div className="options">{q.options.map((op, i) => {
+        let cls = 'option';
+        if (quiz.picked !== null) { if (i === q.correct) cls += ' right'; else if (i === quiz.picked) cls += ' wrong'; }
+        return <button key={i} className={cls} disabled={quiz.picked !== null} onClick={() => answer(i)}><span className="opt-letter">{'أبجد'[i] || i + 1}</span>{op}</button>; })}</div>
+      {quiz.picked !== null && (<div className="explain">
+        <p className={quiz.picked === q.correct ? 'ok' : 'bad'}>{quiz.picked === q.correct ? T('correct') : T('wrong')}</p>
+        <p>{T('explanation')}: {q.explanation}</p><p className="muted small">{T('source')}: {q.source}</p>
+        <div className="row wrap"><button className="btn gold" onClick={next}>{quiz.idx + 1 >= quiz.questions.length ? T('finish') : T('next')}</button>
+          <button className="btn ghost small" onClick={() => report('سؤال خاطئ')}>{T('report')}</button>
+          <button className="btn ghost small" onClick={() => report('سؤال مكرر')}>مكرر</button>
+          <button className="btn ghost small" onClick={() => report('مرجع غير موثوق')}>مرجع</button></div>
+      </div>)}
+    </div>
+    <button className="btn ghost" onClick={() => setView('home')}>{T('back')}</button>
+  </div>);
+}
+
+function Certificate({ user, score, T }) {
+  const ref = useRef(null);
+  useEffect(() => { const c = ref.current; if (!c) return; const x = c.getContext('2d');
+    x.fillStyle = '#0a1f44'; x.fillRect(0, 0, 1200, 800);
+    x.strokeStyle = '#d4af37'; x.lineWidth = 8; x.strokeRect(40, 40, 1120, 720);
+    x.fillStyle = '#d4af37'; x.textAlign = 'center'; x.font = 'bold 64px Georgia'; x.fillText('VISION ELITE', 600, 170);
+    x.fillStyle = '#fff'; x.font = '36px Georgia'; x.fillText('Certificate of Mastery — شهادة إتمام', 600, 250);
+    x.font = 'bold 72px Georgia'; x.fillText(user.name, 600, 400);
+    x.font = '34px Georgia'; x.fillText('VISION ELITE MASTER', 600, 500);
+    x.font = '28px Georgia'; x.fillText(`Stage 100 score: ${score}/20 · ${new Date().toLocaleDateString()}`, 600, 590);
+    x.fillText('Completed all 100 stages of knowledge', 600, 660);
+  }, [user.name, score]);
+  return (<div><canvas ref={ref} width="1200" height="800" className="cert" />
+    <button className="btn gold" onClick={() => { const a = document.createElement('a'); a.download = 'vision-elite-master.png'; a.href = ref.current.toDataURL('image/png'); a.click(); }}>{T('downloadCert')}</button></div>);
+}
+
+function Play({ T, lang, startQuiz, say, user }) {
+  const [cat, setCat] = useState(''); const [diff, setDiff] = useState(5); const [count, setCount] = useState(20);
+  const [joinCode, setJoinCode] = useState(''); const [created, setCreated] = useState(null);
+  const now = new Date(); const weekSeed = seedFromStr(`${now.getFullYear()}-W${Math.ceil(((now - new Date(now.getFullYear(), 0, 1)) / 864e5 + 1) / 7)}`);
+  const monthSeed = seedFromStr(`${now.getFullYear()}-${now.getMonth() + 1}`);
+  function createChallenge() {
+    const seed = Math.floor(Math.random() * 1e9);
+    startQuiz({ mode: 'challenge-create', title: T('friendChallenge'), count, seed, category: cat || undefined,
+      onDoneNote: true, challengeSeed: seed, challengeCat: cat });
+    setCreated({ seed, count, cat });
+  }
+  function shareLink(score) {
+    const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ seed: created.seed, n: created.count, from: user.name, score, cat: created.cat || '' }))));
+    return `${location.origin}${location.pathname}?challenge=${payload}`;
+  }
+  return (<div className="page"><h1>{T('competitions')}</h1>
+    <section className="mode-grid">
+      {[10, 20, 50, 100].map((n) => <button key={n} className="mode-card" onClick={() => startQuiz({ mode: 'random', title: `${T('random')} — ${n}`, count: n })}><Icon name="play" size={28} /><b>{n} {T('questions')}</b><small>{T('random')}</small></button>)}
+      <button className="mode-card" onClick={() => startQuiz({ mode: 'speed', title: T('speed'), count: 20, timerPerQ: 10 })}><Icon name="clock" size={28} /><b>{T('speed')}</b><small>10s / {T('questions')}</small></button>
+      <button className="mode-card" onClick={() => startQuiz({ mode: 'sudden', title: T('noMistakes'), count: 50, suddenDeath: true })}><Icon name="x" size={28} /><b>{T('noMistakes')}</b><small>50</small></button>
+      <button className="mode-card" onClick={() => startQuiz({ mode: 'weekly', title: T('weekly'), count: 20, seed: weekSeed })}><Icon name="calendar" size={28} /><b>{T('weekly')}</b><small>20</small></button>
+      <button className="mode-card" onClick={() => startQuiz({ mode: 'monthly', title: T('monthly'), count: 50, seed: monthSeed })}><Icon name="trophy" size={28} /><b>{T('monthly')}</b><small>50</small></button>
+      <button className="mode-card" onClick={() => startQuiz({ mode: 'comprehensive', title: T('comprehensive'), count: 50 })}><Icon name="globe" size={28} /><b>{T('comprehensive')}</b><small>50</small></button>
+    </section>
+    <section className="card"><h3>{T('byCategory')} / {T('byDifficulty')}</h3>
+      <div className="row wrap"><select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">{T('all')}</option>
+        {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select>
+        <label>{T('difficulty')}: {diff} <input type="range" min="1" max="10" value={diff} onChange={(e) => setDiff(+e.target.value)} /></label>
+        <select value={count} onChange={(e) => setCount(+e.target.value)}>{[10, 20, 50, 100].map((n) => <option key={n}>{n}</option>)}</select>
+        <button className="btn gold" onClick={() => startQuiz({ mode: 'custom', title: cat ? catById[cat].names[lang] : T('comprehensive'), count, category: cat || undefined, diffRange: [Math.max(1, diff - 1), Math.min(10, diff + 1)] })}>{T('start')}</button></div></section>
+    <section className="card"><h3><Icon name="users" /> {T('friendChallenge')}</h3>
+      <p className="muted">أنشئ تحدياً والعب نفس الأسئلة، ثم شارك الرابط مع صديقك ليلعب الأسئلة نفسها وتُقارن النتيجتان ويُعلن الفائز. المنافسة المباشرة لحظياً تحتاج الخادم السحابي (موثّق في README).</p>
+      <div className="row wrap"><button className="btn gold" onClick={createChallenge}>{T('createChallenge')} ({count})</button></div>
+      {created && <ChallengeShare created={created} user={user} T={T} say={say} shareLink={shareLink} />}
+      <div className="row wrap"><input placeholder={T('challengeCode')} value={joinCode} onChange={(e) => setJoinCode(e.target.value)} />
+        <button className="btn" onClick={() => { try { const raw = joinCode.includes('challenge=') ? joinCode.split('challenge=')[1] : joinCode;
+          const c = JSON.parse(decodeURIComponent(escape(atob(raw.trim()))));
+          startQuiz({ mode: 'challenge', title: T('friendChallenge'), count: c.n, seed: c.seed, category: c.cat || undefined, challenge: c });
+        } catch { say('رمز غير صالح'); } }}>{T('joinChallenge')}</button></div>
+      {(user.challengeHistory || []).length > 0 && <div><h4>{T('history')}</h4>{user.challengeHistory.map((h, i) => <p key={i} className="muted">{fmtDate(h.at)} — ضد {h.from}: {h.myScore} / {h.theirScore} ({h.total})</p>)}</div>}
+    </section>
+  </div>);
+}
+function ChallengeShare({ created, user, T, say, shareLink }) {
+  const last = [...user.history].find((h) => h.mode === 'challenge-create');
+  if (!last) return <p className="muted">بعد إنهاء التحدي ستظهر هنا رابط المشاركة مع نتيجتك.</p>;
+  const link = shareLink(last.correct);
+  return (<div className="row wrap"><input readOnly value={link} style={{ flex: 1, minWidth: 220 }} />
+    <button className="btn gold" onClick={() => { navigator.clipboard?.writeText(link); say(T('copyLink') + ' ✓'); }}>{T('copyLink')}</button></div>);
+}
+
+function Categories({ T, lang, stats, startQuiz, bank }) {
+  const [open, setOpen] = useState(null);
+  return (<div className="page"><h1>{T('categories')}</h1>
+    {CATEGORIES.map((c) => { const subs = {}; bank.filter((q) => q.category === c.id).forEach((q) => { subs[q.subcategory] = (subs[q.subcategory] || 0) + 1; });
+      return (<div key={c.id} className="card">
+        <div className="row space"><h3 style={{ color: c.color }}><Icon name={c.icon} /> {c.names[lang]} <small className="muted">({(stats.byCat[c.id] || 0).toLocaleString()})</small></h3>
+          <div className="row"><button className="btn gold small" onClick={() => startQuiz({ mode: 'category', title: c.names[lang], count: 20, category: c.id })}>{T('start')} 20</button>
+          <button className="btn ghost small" onClick={() => setOpen(open === c.id ? null : c.id)}>{open === c.id ? '−' : '+'}</button></div></div>
+        {open === c.id && <div className="sub-list">{c.subs.map((s) => <span key={s} className="pill">{s}: {subs[s] || 0}</span>)}</div>}
+      </div>); })}
+  </div>);
+}
+
+function Leaderboard({ T, lang, db, user }) {
+  const [period, setPeriod] = useState('all'); const [cat, setCat] = useState('');
+  const now = Date.now(); const spans = { day: 864e5, week: 7 * 864e5, month: 30 * 864e5, year: 365 * 864e5, all: Infinity };
+  let rows = db.users.map((u) => {
+    let score;
+    if (cat) score = u.catStats?.[cat]?.c || 0;
+    else if (period === 'stages') score = Object.keys(u.completedStages).length;
+    else if (period === 'all') score = u.points;
+    else score = u.history.filter((h) => now - h.at < spans[period]).reduce((s, h) => s + h.points, 0);
+    return { u, score };
+  }).sort((a, b) => b.score - a.score);
+  return (<div className="page"><h1>{T('leaderboard')}</h1>
+    <p className="muted">{T('localNote')}</p>
+    <div className="row wrap">{[['day', 'يومي'], ['week', 'أسبوعي'], ['month', 'شهري'], ['year', 'سنوي'], ['all', 'الكل / عالمي'], ['stages', 'حسب المراحل']].map(([v, l]) =>
+      <button key={v} className={`btn small ${period === v && !cat ? 'gold' : ''}`} onClick={() => { setPeriod(v); setCat(''); }}>{l}</button>)}
+      <select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">حسب المجال…</option>
+        {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select></div>
+    <div className="card">{rows.map(({ u, score }, i) => (
+      <div key={u.id} className={`lb-row ${u.id === user.id ? 'me' : ''}`}><span>{i + 1}. {u.name} <small className="muted">({levelOf(u.points, u.master).names[lang]} · {Object.keys(u.completedStages).length}/100)</small></span><b>{score}</b></div>))}
+      {!rows.length && <p className="muted">لا مستخدمين بعد</p>}</div>
+  </div>);
+}
+
+function Library({ T, lang, say }) {
+  const [cat, setCat] = useState(''); const [flang, setFlang] = useState(''); const [files, setFiles] = useState([]);
+  const [title, setTitle] = useState('');
+  const refresh = () => idbAll().then(setFiles).catch(() => setFiles([]));
+  useEffect(refresh, []);
+  const refs = REFERENCES.filter((r) => (!cat || r.category === cat) && (!flang || r.lang === flang));
+  async function upload(e) { const f = e.target.files[0]; if (!f) return;
+    if (f.type !== 'application/pdf') return say('اختر ملف PDF');
+    await idbPut({ id: uid(), title: title || f.name, name: f.name, category: cat || 'culture', lang: flang || 'ar', blob: f, at: Date.now() });
+    setTitle(''); refresh(); say('تم رفع الملف إلى مكتبتك المحلية'); }
+  return (<div className="page"><h1>{T('library')} — {T('references')}</h1>
+    <div className="row wrap"><select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">{T('all')}</option>
+      {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select>
+      <select value={flang} onChange={(e) => setFlang(e.target.value)}><option value="">{T('all')}</option><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div>
+    <div className="ref-grid">{refs.map((r, i) => (<div key={i} className="card"><b>{r.title}</b><p className="muted">{r.author}</p>
+      <p className="small">{r.note}</p><span className="pill">{catById[r.category]?.names[lang]}</span> <span className="pill">{r.lang}</span></div>))}</div>
+    <section className="card"><h3>{T('uploadPdf')}</h3>
+      <div className="row wrap"><input placeholder="عنوان الملف" value={title} onChange={(e) => setTitle(e.target.value)} />
+      <label className="btn gold">{T('uploadPdf')}<input type="file" accept="application/pdf" hidden onChange={upload} /></label></div>
+      <p className="muted small">الملفات المرفوعة تُحفظ في متصفحك (IndexedDB) ويمكن فتحها وتحميلها وحذفها. النشر العام للملفات يتطلب الخادم السحابي.</p>
+      {files.map((f) => (<div key={f.id} className="lb-row"><span>{f.title} <small className="muted">({catById[f.category]?.names[lang] || f.category})</small></span>
+        <span className="row"><button className="btn small" onClick={() => window.open(URL.createObjectURL(f.blob), '_blank')}>فتح</button>
+        <button className="btn small" onClick={() => { const a = document.createElement('a'); a.href = URL.createObjectURL(f.blob); a.download = f.name; a.click(); }}>تحميل</button>
+        <button className="btn small danger" onClick={async () => { await idbDelete(f.id); refresh(); }}>{T('delete')}</button></span></div>))}
+    </section>
+  </div>);
+}
+
+function Assistant({ T, lang, user, bank, startQuiz, db, setDb, say }) {
+  const [cat, setCat] = useState('sciences'); const [diff, setDiff] = useState(5); const [count, setCount] = useState(10);
+  const [draft, setDraft] = useState(null);
+  const weak = CATEGORIES.map((c) => { const s = user.catStats?.[c.id]; return { c, rate: s && s.a >= 5 ? s.c / s.a : null, a: s?.a || 0 }; })
+    .filter((x) => x.rate !== null).sort((a, b) => a.rate - b.rate);
+  const lastFav = bank.find((q) => user.favorites.includes(q.id));
+  function draftQuestion() {
+    const pool = bank.filter((q) => q.category === cat && q.generated);
+    const base = pool[Math.floor(Math.random() * pool.length)] || bank[0];
+    const d = { ...base, id: 'ai-' + uid(), aiGenerated: true, text: base.text, status: 'pending' };
+    setDraft(d);
+  }
+  return (<div className="page"><h1><Icon name="spark" /> {T('assistant')}</h1>
+    <p className="muted">مساعد محلي ذكي يحلّل أداءك من سجلك الفعلي ويقترح ما تتعلمه، ويبني اختبارات مخصصة، ويصوغ أسئلة مقترحة تُوسم بوضوح وتذهب لقائمة المراجعة — لا يُدّعى اتصال بنموذج لغوي خارجي في هذه النسخة.</p>
+    <section className="card"><h3>تحليل مستواك</h3>
+      <p>{T('answered')}: {user.answered} · {T('successRate')}: {user.answered ? Math.round((user.correct / user.answered) * 100) : 0}% · {T('points')}: {user.points} · {levelOf(user.points, user.master).names[lang]}</p>
+      {weak.length ? weak.slice(0, 4).map(({ c, rate, a }) => (
+        <div key={c.id} className="lb-row"><span>{c.names[lang]} <small className="muted">({a})</small></span><span className="row"><b>{Math.round(rate * 100)}%</b>
+          <button className="btn small gold" onClick={() => startQuiz({ mode: 'assistant', title: c.names[lang], count: 10, category: c.id })}>تدرّب</button></span></div>))
+        : <p className="muted">العب بعض الاختبارات أولاً حتى أحلّل نقاط قوتك وضعفك.</p>}
+      {weak[0] && <p>اقتراحي: ركّز هذا الأسبوع على <b>{weak[0].c.names[lang]}</b> لأنه أضعف مجالاتك حالياً.</p>}
+    </section>
+    <section className="card"><h3>اختبار مخصص</h3><div className="row wrap">
+      <select value={cat} onChange={(e) => setCat(e.target.value)}>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select>
+      <label>{T('difficulty')}: {diff}<input type="range" min="1" max="10" value={diff} onChange={(e) => setDiff(+e.target.value)} /></label>
+      <select value={count} onChange={(e) => setCount(+e.target.value)}>{[5, 10, 20, 30].map((n) => <option key={n}>{n}</option>)}</select>
+      <button className="btn gold" onClick={() => startQuiz({ mode: 'assistant', title: `${T('assistant')} — ${catById[cat].names[lang]}`, count, category: cat, diffRange: [Math.max(1, diff - 1), Math.min(10, diff + 1)] })}>{T('start')}</button></div></section>
+    <section className="card"><h3>شرح إضافي</h3>
+      {lastFav ? <div><p><b>{lastFav.text}</b></p><p>{lastFav.explanation}</p><p className="muted small">{T('source')}: {lastFav.source}</p>
+        <p className="muted">أسئلة مرتبطة:</p>{bank.filter((q) => q.category === lastFav.category && q.id !== lastFav.id).slice(0, 3).map((q) => <p key={q.id} className="muted">• {q.text}</p>)}</div>
+        : <p className="muted">أضف سؤالاً إلى المفضلة أثناء اللعب وسأشرحه هنا مع أسئلة مرتبطة به.</p>}</section>
+    <section className="card"><h3>صياغة سؤال مقترح</h3>
+      <button className="btn" onClick={draftQuestion}>صِغ سؤالاً في {catById[cat].names[lang]}</button>
+      {draft && <div><p><span className="pill danger">{T('aiBadge')}</span></p><p><b>{draft.text}</b></p>
+        <p className="muted">{draft.options.join(' · ')} — الإجابة: {draft.options[draft.correct]}</p>
+        <button className="btn gold" onClick={() => { setDb((d) => ({ ...d, reviewQueue: [{ ...draft, by: user.name, at: Date.now() }, ...d.reviewQueue] })); setDraft(null); say('أُرسل إلى قائمة المراجعة'); }}>إرسال للمراجعة</button></div>}
+    </section>
+    <SuggestForm T={T} lang={lang} db={db} setDb={setDb} user={user} say={say} />
+  </div>);
+}
+
+function SuggestForm({ T, lang, setDb, user, say }) {
+  const [f, setF] = useState({ text: '', options: ['', '', '', ''], correct: 0, explanation: '', category: 'culture', subcategory: 'معلومات عامة', difficulty: 5, source: '' });
+  const set = (k, v) => setF({ ...f, [k]: v });
+  return (<section className="card"><h3>{T('suggest')}</h3>
+    <p className="muted small">لا يُنشر السؤال مباشرة؛ يراجعه المشرفون أولاً مع مصدره.</p>
+    <form onSubmit={(e) => { e.preventDefault();
+      setDb((d) => ({ ...d, reviewQueue: [{ ...f, id: 'sug-' + uid(), lang: 'ar', by: user.name, at: Date.now(), status: 'pending' }, ...d.reviewQueue] }));
+      setF({ ...f, text: '', options: ['', '', '', ''], explanation: '', source: '' }); say('شكراً! أُرسل اقتراحك للمراجعة'); }}>
+      <input required placeholder="نص السؤال" value={f.text} onChange={(e) => set('text', e.target.value)} style={{ width: '100%' }} />
+      {f.options.map((o, i) => (<div key={i} className="row"><input type="radio" name="corr" checked={f.correct === i} onChange={() => set('correct', i)} />
+        <input required placeholder={`الخيار ${i + 1}`} value={o} onChange={(e) => { const opts = [...f.options]; opts[i] = e.target.value; set('options', opts); }} style={{ flex: 1 }} /></div>))}
+      <input required placeholder={T('explanation')} value={f.explanation} onChange={(e) => set('explanation', e.target.value)} style={{ width: '100%' }} />
+      <input required placeholder={T('source')} value={f.source} onChange={(e) => set('source', e.target.value)} style={{ width: '100%' }} />
+      <div className="row wrap"><select value={f.category} onChange={(e) => { set('category', e.target.value); setF((s) => ({ ...s, category: e.target.value, subcategory: catById[e.target.value].subs[0] })); }}>
+        {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select>
+        <select value={f.subcategory} onChange={(e) => set('subcategory', e.target.value)}>{catById[f.category].subs.map((s) => <option key={s}>{s}</option>)}</select>
+        <label>{T('difficulty')} {f.difficulty}<input type="range" min="1" max="10" value={f.difficulty} onChange={(e) => set('difficulty', +e.target.value)} /></label>
+        <button className="btn gold">{T('save')}</button></div>
+    </form></section>);
+}
+
+function SearchView({ T, lang, bank, user, updateUser, say }) {
+  const [q, setQ] = useState(''); const [cat, setCat] = useState(''); const [diff, setDiff] = useState(''); const [flang, setFlang] = useState('');
+  const results = useMemo(() => { if (!q.trim() && !cat) return [];
+    const needle = q.trim().toLowerCase();
+    return bank.filter((x) => (!cat || x.category === cat) && (!diff || x.difficulty === +diff) && (!flang || x.lang === flang) &&
+      (!needle || x.text.toLowerCase().includes(needle) || x.options.join(' ').toLowerCase().includes(needle) || x.subcategory.includes(needle) || catById[x.category].names.ar.includes(needle))).slice(0, 50);
+  }, [q, cat, diff, flang, bank]);
+  const books = REFERENCES.filter((r) => q && (r.title.toLowerCase().includes(q.toLowerCase()) || r.author.toLowerCase().includes(q.toLowerCase())));
+  return (<div className="page"><h1>{T('search')}</h1>
+    <input className="search-box" placeholder={T('searchPlaceholder')} value={q} onChange={(e) => setQ(e.target.value)} />
+    <div className="row wrap"><select value={cat} onChange={(e) => setCat(e.target.value)}><option value="">{T('all')}</option>
+      {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select>
+      <select value={diff} onChange={(e) => setDiff(e.target.value)}><option value="">{T('difficulty')}: {T('all')}</option>
+      {[1,2,3,4,5,6,7,8,9,10].map((d) => <option key={d} value={d}>{d}</option>)}</select>
+      <select value={flang} onChange={(e) => setFlang(e.target.value)}><option value="">{T('language')}: {T('all')}</option><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div>
+    {books.map((r, i) => <div key={'b' + i} className="card"><b>{r.title}</b> — {r.author} <span className="pill">{catById[r.category]?.names[lang]}</span></div>)}
+    {results.map((x) => (<div key={x.id} className="card"><p><b>{x.text}</b></p>
+      <p className="ok">{x.options[x.correct]}</p><p className="muted small">{x.explanation} · {T('source')}: {x.source} · {catById[x.category]?.names[lang]} / {x.subcategory} · {T('difficulty')} {x.difficulty}</p>
+      <button className="btn ghost small" onClick={() => { updateUser((u) => ({ ...u, favorites: u.favorites.includes(x.id) ? u.favorites.filter((f) => f !== x.id) : [...u.favorites, x.id] })); say(T('favorites')); }}><Icon name="heart" size={16} /></button></div>))}
+    {(q || cat) && !results.length && !books.length && <p className="muted">لا نتائج</p>}
+  </div>);
+}
+
+function Profile({ T, lang, user, bank, updateUser, say, startQuiz }) {
+  const favs = bank.filter((q) => user.favorites.includes(q.id));
+  return (<div className="page"><h1>{T('profile')}</h1>
+    <section className="card center">
+      {user.avatar ? <img src={user.avatar} alt="" className="avatar" /> : <div className="avatar placeholder">{user.name[0]}</div>}
+      <h2>{user.name}</h2><p className="muted">{user.email} · {user.role}</p>
+      <label className="btn small">صورة شخصية<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => updateUser((u) => ({ ...u, avatar: r.result })); r.readAsDataURL(f); }} /></label>
+      <div className="stat-grid">
+        <div><b>{user.currentStage}</b><small>{T('currentStage')}</small></div>
+        <div><b>{user.points}</b><small>{T('points')}</small></div>
+        <div><b>{levelOf(user.points, user.master).names[lang]}</b><small>{T('level')}</small></div>
+        <div><b>{user.answered}</b><small>{T('answered')}</small></div>
+        <div><b>{user.correct}</b><small>{T('correct')}</small></div>
+        <div><b>{user.wrong}</b><small>{T('wrong')}</small></div>
+        <div><b>{user.answered ? Math.round((user.correct / user.answered) * 100) : 0}%</b><small>{T('successRate')}</small></div>
+        <div><b>{Object.keys(user.completedStages).length}/100</b><small>{T('stages')}</small></div>
+      </div>
+      {user.master && <Certificate user={user} score={user.completedStages[100]?.best || 20} T={T} />}
+    </section>
+    <section className="card"><h3>{T('badges')}</h3><div className="badge-grid">
+      {BADGES.map((b) => (<div key={b.id} className={`badge ${user.badges.includes(b.id) ? 'earned' : 'locked-badge'}`}>
+        <Icon name={b.icon} size={28} /><small>{b[lang]}</small></div>))}</div></section>
+    <section className="card"><h3>{T('favorites')} ({favs.length})</h3>
+      {favs.slice(0, 20).map((q) => <p key={q.id} className="muted">• {q.text} — <b>{q.options[q.correct]}</b></p>)}
+      {favs.length > 0 && <button className="btn gold" onClick={() => startQuiz({ mode: 'favorites', title: T('favorites'), questions: favs.slice(0, 20) })}>{T('start')}</button>}</section>
+    <section className="card"><h3>{T('history')}</h3>
+      {user.history.slice(0, 30).map((h, i) => <div key={i} className="lb-row"><span>{h.title} <small className="muted">{fmtDate(h.at)}</small></span><b>{h.correct}/{h.total} · +{h.points}</b></div>)}
+      {!user.history.length && <p className="muted">لا اختبارات بعد</p>}</section>
+  </div>);
+}
+
+function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setDb, user, updateUser, say }) {
+  function exportData() { const blob = new Blob([JSON.stringify({ user, exportedAt: Date.now() }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'vision-elite-my-data.json'; a.click(); }
+  function importData(e) { const f = e.target.files[0]; if (!f) return; f.text().then((txt) => { try {
+      const data = JSON.parse(txt); const u = data.user || data;
+      updateUser((cur) => ({ ...cur, points: u.points ?? cur.points, currentStage: u.currentStage ?? cur.currentStage,
+        completedStages: u.completedStages || cur.completedStages, answered: u.answered ?? cur.answered, correct: u.correct ?? cur.correct,
+        wrong: u.wrong ?? cur.wrong, favorites: u.favorites || cur.favorites, history: u.history || cur.history, badges: u.badges || cur.badges, master: !!u.master }));
+      say('تم استيراد بياناتك');
+    } catch { say('ملف غير صالح'); } }); }
+  return (<div className="page"><h1>{T('settings')}</h1><section className="card">
+    <div className="lb-row"><span>{T('language')}</span><select value={lang} onChange={(e) => setLang(e.target.value)}>
+      <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div>
+    <div className="lb-row"><span>{T('theme')}</span><span className="row">
+      <button className={`btn small ${theme === 'dark' ? 'gold' : ''}`} onClick={() => setTheme('dark')}>{T('dark')}</button>
+      <button className={`btn small ${theme === 'light' ? 'gold' : ''}`} onClick={() => setTheme('light')}>{T('light')}</button></span></div>
+    <div className="lb-row"><span>{T('sound')}</span><button className="btn small" onClick={() => setSound(!sound)}>{sound ? T('on') : T('off')}</button></div>
+    <div className="lb-row"><span>{T('notifications')}</span><button className="btn small" onClick={async () => {
+      if (!('Notification' in window)) return say('المتصفح لا يدعم الإشعارات');
+      const p = await Notification.requestPermission();
+      if (p === 'granted') { new Notification('VISION ELITE', { body: T('questionOfDay') + ' بانتظارك اليوم!' }); say('تم تفعيل إشعارات المتصفح'); }
+      else say('لم يُمنح الإذن'); }}>{T('on')}</button></div>
+    <p className="muted small">الأسئلة بالعربية هي الأكمل؛ الفرنسية والإنجليزية متوفرة للأسئلة المولّدة من قواعد البيانات (عواصم، عناصر، رياضيات، كواكب، ولايات) وتُوسّع تدريجياً بمراجعة بشرية — لا نقدّم ترجمة آلية غير مدققة على أنها موثقة.</p>
+    <p className="muted small">{supabaseConfigured ? 'قاعدة البيانات السحابية Supabase مربوطة.' : T('localNote')}</p>
+    <div className="row wrap"><button className="btn" onClick={exportData}>{T('exportData')}</button>
+      <label className="btn">{T('importData')}<input type="file" accept=".json" hidden onChange={importData} /></label>
+      <button className="btn danger" onClick={() => { if (confirm(T('resetProgress') + '?')) updateUser((u) => ({ ...u, points: 0, currentStage: 1, completedStages: {}, answered: 0, correct: 0, wrong: 0, history: [], badges: [], master: false, catStats: {} })); }}>{T('resetProgress')}</button>
+      <button className="btn" onClick={() => setDb((d) => ({ ...d, session: null }))}>{T('logout')}</button></div>
+  </section></div>);
+}
+
+function Notifications({ T, db, setDb, user }) {
+  const mine = db.notifications.filter((n) => n.userId === user.id);
+  useEffect(() => { setDb((d) => ({ ...d, notifications: d.notifications.map((n) => (n.userId === user.id ? { ...n, read: true } : n)) })); }, []);
+  return (<div className="page"><h1>{T('notifications')}</h1>
+    {mine.map((n) => <div key={n.id} className="card"><p>{n.text}</p><small className="muted">{fmtDate(n.at)}</small></div>)}
+    {!mine.length && <p className="muted">لا إشعارات بعد — سؤال اليوم والمراحل الجديدة والأوسمة ستظهر هنا.</p>}</div>);
+}
+
+function parseCsv(text) {
+  const rows = []; let row = [], cur = '', inQ = false;
+  for (let i = 0; i < text.length; i++) { const ch = text[i];
+    if (inQ) { if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') inQ = false; else cur += ch; }
+    else if (ch === '"') inQ = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (ch !== '\r') cur += ch; }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  const head = rows.shift().map((h) => h.trim());
+  return rows.filter((r) => r.length > 1).map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
+}
+const toCsv = (qs) => ['text,option1,option2,option3,option4,correct,explanation,category,subcategory,difficulty,source,lang',
+  ...qs.map((q) => [q.text, ...q.options, q.correct, q.explanation, q.category, q.subcategory, q.difficulty, q.source, q.lang || 'ar']
+    .map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))].join('\n');
+function validateImport(rows, bank) {
+  const existing = new Set(bank.map((q) => q.text.trim().toLowerCase())); const seen = new Set();
+  const ok = []; const errors = [];
+  rows.forEach((r, i) => {
+    const options = r.options || [r.option1, r.option2, r.option3, r.option4];
+    const q = { id: 'imp-' + uid() + '-' + i, text: r.text || r.question, options, correct: Number(r.correct ?? r.answer ?? 0),
+      explanation: r.explanation || '', category: r.category || 'culture', subcategory: r.subcategory || 'معلومات عامة',
+      difficulty: Math.min(10, Math.max(1, Number(r.difficulty) || 5)), source: r.source || 'استيراد إداري', lang: r.lang || 'ar' };
+    if (!q.text || options.some((o) => !o) || q.correct < 0 || q.correct > 3) { errors.push(`سطر ${i + 1}: بيانات ناقصة أو إجابة غير صالحة`); return; }
+    const key = q.text.trim().toLowerCase();
+    if (existing.has(key) || seen.has(key)) { errors.push(`سطر ${i + 1}: سؤال مكرر`); return; }
+    seen.add(key); ok.push(q);
+  });
+  return { ok, errors };
+}
+
+function Admin({ T, lang, db, setDb, user, bank, stats, say }) {
+  const [tab, setTab] = useState('stats'); const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null); const [importReport, setImportReport] = useState(null);
+  const isAdmin = user.role === 'admin';
+  const customIds = new Set(db.customQuestions.map((q) => q.id));
+  const shown = bank.filter((q) => !search || q.text.includes(search)).slice(0, 60);
+  function saveQuestion(q) {
+    setDb((d) => { const exists = d.customQuestions.some((x) => x.id === q.id);
+      return { ...d, customQuestions: exists ? d.customQuestions.map((x) => (x.id === q.id ? q : x)) : [q, ...d.customQuestions],
+        unpublished: d.unpublished.filter((id) => id !== q.id) }; });
+    setEditing(null); say('تم الحفظ');
+  }
+  async function importFile(e) { const f = e.target.files[0]; if (!f) return;
+    try { let rows;
+      if (f.name.endsWith('.json')) rows = JSON.parse(await f.text());
+      else if (f.name.endsWith('.xlsx')) { const readXlsx = (await import('read-excel-file')).default; const data = await readXlsx(f);
+        const head = data[0].map((h) => String(h).trim()); rows = data.slice(1).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]]))); }
+      else rows = parseCsv(await f.text());
+      const { ok, errors } = validateImport(rows, bank);
+      setDb((d) => ({ ...d, customQuestions: [...ok, ...d.customQuestions] }));
+      setImportReport({ added: ok.length, errors });
+    } catch (err) { setImportReport({ added: 0, errors: ['تعذر قراءة الملف: ' + err.message] }); } }
+  function download(name, content, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([content], { type })); a.download = name; a.click(); }
+  return (<div className="page"><h1>{T('admin')}</h1>
+    <div className="row wrap">{[['stats', 'الإحصائيات'], ['questions', 'الأسئلة'], ['import', 'استيراد/تصدير'], ['review', `المراجعة (${db.reviewQueue.length})`], ['reports', `البلاغات (${db.reports.filter((r) => r.status === 'open').length})`], ['users', 'المستخدمون']].map(([v, l]) =>
+      <button key={v} className={`btn small ${tab === v ? 'gold' : ''}`} onClick={() => setTab(v)}>{l}</button>)}</div>
+    {tab === 'stats' && <section className="card"><p>{T('actualCount')}: <b>{stats.total.toLocaleString()}</b> (منسّقة: {stats.curated.toLocaleString()} · مولّدة من قواعد بيانات موثقة: {stats.generated.toLocaleString()})</p>
+      <p className="muted">حسب اللغة: {Object.entries(stats.byLang).map(([k, v]) => `${k}: ${v.toLocaleString()}`).join(' · ')}</p>
+      <p className="muted">حسب الصعوبة: {Object.entries(stats.byDiff).sort().map(([k, v]) => `${k}: ${v}`).join(' · ')}</p>
+      {CATEGORIES.map((c) => <div key={c.id} className="lb-row"><span>{c.names[lang]}</span><b>{(stats.byCat[c.id] || 0).toLocaleString()}</b></div>)}
+      <p className="muted">المستخدمون المحليون: {db.users.length} · أسئلة مضافة إدارياً: {db.customQuestions.length} · غير منشورة: {db.unpublished.length}</p></section>}
+    {tab === 'questions' && <section>
+      <div className="row wrap"><input placeholder={T('search')} value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1 }} />
+        <button className="btn gold" onClick={() => setEditing({ id: 'adm-' + uid(), text: '', options: ['', '', '', ''], correct: 0, explanation: '', category: 'culture', subcategory: 'معلومات عامة', difficulty: 5, source: '', lang: 'ar' })}>{T('add')}</button></div>
+      {editing && <QuestionEditor q={editing} setQ={setEditing} onSave={saveQuestion} T={T} lang={lang} />}
+      {shown.map((q) => (<div key={q.id} className="card"><p><b>{q.text}</b> {q.aiGenerated && <span className="pill danger">{T('aiBadge')}</span>}</p>
+        <p className="muted small">{catById[q.category]?.names[lang]} / {q.subcategory} · {T('difficulty')} {q.difficulty} · {q.lang} · {q.generated ? 'مولّد' : customIds.has(q.id) ? 'إداري' : 'منسّق'}</p>
+        <div className="row wrap">
+          <button className="btn small" onClick={() => setEditing({ ...q, id: customIds.has(q.id) ? q.id : 'adm-' + uid(), options: [...q.options] })}>{T('edit')}{customIds.has(q.id) ? '' : ' (نسخة)'}</button>
+          <button className="btn small" onClick={() => { setDb((d) => ({ ...d, unpublished: [...d.unpublished, q.id] })); say('أُلغي النشر'); }}>إلغاء النشر</button>
+          {customIds.has(q.id) && <button className="btn small danger" onClick={() => setDb((d) => ({ ...d, customQuestions: d.customQuestions.filter((x) => x.id !== q.id) }))}>{T('delete')}</button>}
+        </div></div>))}
+      {db.unpublished.length > 0 && <div className="card"><h4>غير منشورة ({db.unpublished.length})</h4>
+        <button className="btn small gold" onClick={() => setDb((d) => ({ ...d, unpublished: [] }))}>إعادة نشر الكل</button></div>}
+    </section>}
+    {tab === 'import' && <section className="card"><h3>{T('import')} CSV / JSON / Excel (.xlsx)</h3>
+      <p className="muted small">الأعمدة: text, option1..option4, correct (0-3), explanation, category, subcategory, difficulty, source, lang. تُكشف الأسئلة المكررة وتُرفض مع تقرير.</p>
+      <label className="btn gold">{T('import')}<input type="file" accept=".csv,.json,.xlsx" hidden onChange={importFile} /></label>
+      {importReport && <div><p>أُضيف: <b>{importReport.added}</b> · مرفوض: {importReport.errors.length}</p>
+        {importReport.errors.slice(0, 20).map((e, i) => <p key={i} className="bad small">{e}</p>)}</div>}
+      <h3>{T('export')}</h3><div className="row wrap">
+        <button className="btn" onClick={() => download('vision-elite-questions.json', JSON.stringify(bank, null, 1), 'application/json')}>JSON</button>
+        <button className="btn" onClick={() => download('vision-elite-questions.csv', toCsv(bank), 'text/csv')}>CSV</button></div>
+    </section>}
+    {tab === 'review' && <section>{db.reviewQueue.map((q) => (<div key={q.id} className="card">
+      <p><b>{q.text}</b> {q.aiGenerated && <span className="pill danger">{T('aiBadge')}</span>}</p>
+      <p className="muted">{q.options.join(' · ')} — الإجابة: {q.options[q.correct]}</p>
+      <p className="muted small">{q.explanation} · {T('source')}: {q.source} · بواسطة {q.by}</p>
+      <div className="row"><button className="btn gold small" onClick={() => setDb((d) => ({ ...d, customQuestions: [{ ...q, aiGenerated: false }, ...d.customQuestions], reviewQueue: d.reviewQueue.filter((x) => x.id !== q.id) }))}>اعتماد ونشر</button>
+      <button className="btn danger small" onClick={() => setDb((d) => ({ ...d, reviewQueue: d.reviewQueue.filter((x) => x.id !== q.id) }))}>رفض</button></div></div>))}
+      {!db.reviewQueue.length && <p className="muted">لا أسئلة بانتظار المراجعة</p>}</section>}
+    {tab === 'reports' && <section>{db.reports.map((r) => (<div key={r.id} className="card">
+      <p><b>{r.text}</b></p><p className="muted small">{r.reason} · {r.by} · {fmtDate(r.at)} · {r.status}</p>
+      <div className="row"><button className="btn small" onClick={() => setDb((d) => ({ ...d, unpublished: [...new Set([...d.unpublished, r.qid])], reports: d.reports.map((x) => (x.id === r.id ? { ...x, status: 'resolved' } : x)) }))}>إلغاء نشر السؤال وحل البلاغ</button>
+      <button className="btn small ghost" onClick={() => setDb((d) => ({ ...d, reports: d.reports.map((x) => (x.id === r.id ? { ...x, status: 'dismissed' } : x)) }))}>تجاهل</button></div></div>))}
+      {!db.reports.length && <p className="muted">لا بلاغات</p>}</section>}
+    {tab === 'users' && <section className="card">{db.users.map((u) => (<div key={u.id} className="lb-row">
+      <span>{u.name} <small className="muted">{u.email} · {u.points} · {Object.keys(u.completedStages).length}/100{u.suspended ? ' · موقوف' : ''}</small></span>
+      <span className="row wrap"><select value={u.role} disabled={!isAdmin} onChange={(e) => setDb((d) => ({ ...d, users: d.users.map((x) => (x.id === u.id ? { ...x, role: e.target.value } : x)) }))}>
+        <option value="admin">المدير العام</option><option value="moderator">مشرف</option><option value="editor">محرر أسئلة</option><option value="user">مستخدم</option></select>
+      {isAdmin && u.id !== user.id && <><button className="btn small" onClick={() => setDb((d) => ({ ...d, users: d.users.map((x) => (x.id === u.id ? { ...x, suspended: !x.suspended } : x)) }))}>{u.suspended ? 'تفعيل' : 'إيقاف'}</button>
+      <button className="btn small danger" onClick={() => { if (confirm('حذف الحساب؟')) setDb((d) => ({ ...d, users: d.users.filter((x) => x.id !== u.id) })); }}>{T('delete')}</button></>}</span></div>))}
+      <p className="muted small">الصلاحيات: المدير العام (كل شيء) · المشرف · محرر الأسئلة · المستخدم العادي. إدارة الحسابات هنا محلية؛ مع Supabase تصبح عالمية.</p></section>}
+  </div>);
+}
+function QuestionEditor({ q, setQ, onSave, T, lang }) {
+  const set = (k, v) => setQ({ ...q, [k]: v });
+  return (<form className="card" onSubmit={(e) => { e.preventDefault(); onSave(q); }}>
+    <input required placeholder="نص السؤال" value={q.text} onChange={(e) => set('text', e.target.value)} style={{ width: '100%' }} />
+    {q.options.map((o, i) => (<div key={i} className="row"><input type="radio" checked={q.correct === i} onChange={() => set('correct', i)} />
+      <input required value={o} onChange={(e) => { const opts = [...q.options]; opts[i] = e.target.value; set('options', opts); }} style={{ flex: 1 }} /></div>))}
+    <input required placeholder={T('explanation')} value={q.explanation} onChange={(e) => set('explanation', e.target.value)} style={{ width: '100%' }} />
+    <input required placeholder={T('source')} value={q.source} onChange={(e) => set('source', e.target.value)} style={{ width: '100%' }} />
+    <div className="row wrap"><select value={q.category} onChange={(e) => setQ({ ...q, category: e.target.value, subcategory: catById[e.target.value].subs[0] })}>
+      {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.names[lang]}</option>)}</select>
+      <select value={q.subcategory} onChange={(e) => set('subcategory', e.target.value)}>{catById[q.category].subs.map((s) => <option key={s}>{s}</option>)}</select>
+      <label>{T('difficulty')} {q.difficulty}<input type="range" min="1" max="10" value={q.difficulty} onChange={(e) => set('difficulty', +e.target.value)} /></label>
+      <select value={q.lang} onChange={(e) => set('lang', e.target.value)}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
+      <button className="btn gold">{T('save')}</button><button type="button" className="btn ghost" onClick={() => setQ(null)}>{T('cancel')}</button></div>
+  </form>);
+}
