@@ -1,18 +1,25 @@
-// Local-first storage: accounts, progress, results, notifications in localStorage; PDFs in IndexedDB.
+// Local-first storage: automatic local profile (NO login), progress, results, notifications in localStorage; PDFs in IndexedDB.
 const KEY = 'vision-elite-v1';
 const emptyDb = () => ({ users: [], session: null, customQuestions: [], unpublished: [], reviewQueue: [], reports: [], notifications: [], challenges: [] });
-export function loadDb() { try { return { ...emptyDb(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return emptyDb(); } }
-export function saveDb(db) { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { console.warn('save failed', e); } }
-export async function hashPassword(pw) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('vision-elite::' + pw));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
-export function newUser(name, email, passHash, isFirst) {
-  return { id: uid(), name, email: email.toLowerCase(), passHash, role: isFirst ? 'admin' : 'user', suspended: false, avatar: null,
+export function guestProfile() {
+  return { id: uid(), name: 'زائر', email: '', role: 'admin', suspended: false, avatar: null,
     createdAt: Date.now(), points: 0, currentStage: 1, completedStages: {}, answered: 0, correct: 0, wrong: 0,
     favorites: [], history: [], badges: [], master: false, catStats: {}, challengeHistory: [] };
 }
+// No-login migration: keep any existing account's progress as the local profile;
+// otherwise create a fresh guest profile (admin, so the admin panel is reachable).
+export function ensureProfile(db) {
+  if (!Array.isArray(db.users)) db.users = [];
+  let profile = db.users.find((u) => u.id === db.session) || db.users[0] || null;
+  if (!profile) { profile = guestProfile(); db.users = [profile]; }
+  profile.role = 'admin'; profile.suspended = false;
+  if (!profile.name) profile.name = 'زائر';
+  db.session = profile.id;
+  return db;
+}
+export function loadDb() { try { return ensureProfile({ ...emptyDb(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }); } catch { return ensureProfile(emptyDb()); } }
+export function saveDb(db) { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { console.warn('save failed', e); } }
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 export function notify(db, userId, text) {
   db.notifications.unshift({ id: uid(), userId, text, at: Date.now(), read: false });
   db.notifications = db.notifications.slice(0, 200);

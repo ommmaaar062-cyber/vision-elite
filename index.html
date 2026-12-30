@@ -17,7 +17,7 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
-      if ('serviceWorker' in navigator) {
+      if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('%BASE_URL%sw.js').then(function (r) { return r.update(); }).catch(function () {});
         });

@@ -4,7 +4,7 @@ import { buildBank, bankStats } from './data/bank.js';
 import { REFERENCES } from './data/references.js';
 import { rng, shuffle } from './data/generators.js';
 import { t } from './i18n.js';
-import { loadDb, saveDb, hashPassword, newUser, uid, notify, idbPut, idbAll, idbDelete, supabaseConfigured } from './store.js';
+import { loadDb, saveDb, uid, notify, idbPut, idbAll, idbDelete, supabaseConfigured } from './store.js';
 
 const BADGES = [
   { id: 'first-stage', icon: 'flag', ar: 'أول مرحلة', fr: 'Premier niveau', en: 'First stage', test: (u) => Object.keys(u.completedStages).length >= 1 },
@@ -134,7 +134,6 @@ export default function App() {
     setQuiz({ ...q, answers, finished: true, correct, pct, points, passed, notes });
   }
 
-  if (!user) return <Auth db={db} setDb={setDb} lang={lang} setLang={setLang} T={T} stats={stats} say={say} toast={toast} />;
   const myNotifs = db.notifications.filter((n) => n.userId === user.id);
   const unread = myNotifs.filter((n) => !n.read).length;
   const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
@@ -179,38 +178,6 @@ export default function App() {
   );
 }
 
-function Auth({ db, setDb, lang, setLang, T, stats, say, toast }) {
-  const [mode, setMode] = useState('login'); const [name, setName] = useState(''); const [email, setEmail] = useState(''); const [pw, setPw] = useState('');
-  async function submit(e) { e.preventDefault();
-    const h = await hashPassword(pw);
-    if (mode === 'register') {
-      if (db.users.some((u) => u.email === email.toLowerCase())) return say('هذا البريد مسجل من قبل');
-      if (pw.length < 6) return say('كلمة المرور 6 أحرف على الأقل');
-      const u = newUser(name || email.split('@')[0], email, h, db.users.length === 0);
-      setDb((d) => ({ ...d, users: [...d.users, u], session: u.id }));
-      say(db.users.length === 0 ? 'مرحباً! أنت أول حساب، لذا أنت المدير العام (Admin)' : 'تم إنشاء حسابك');
-    } else {
-      const u = db.users.find((x) => x.email === email.toLowerCase() && x.passHash === h);
-      if (!u) return say('بيانات الدخول غير صحيحة');
-      if (u.suspended) return say('هذا الحساب موقوف من الإدارة');
-      setDb((d) => ({ ...d, session: u.id }));
-    } }
-  return (<div className="auth-wrap"><div className="auth-card">
-    <Logo size={84} /><h1>VISION ELITE</h1><p>{T('tagline')}</p>
-    <p className="muted">{T('actualCount')}: <b>{stats.total.toLocaleString()}</b> · {T('targetNote')}</p>
-    <div className="tabs"><button className={mode === 'login' ? 'active' : ''} onClick={() => setMode('login')}>{T('login')}</button>
-      <button className={mode === 'register' ? 'active' : ''} onClick={() => setMode('register')}>{T('register')}</button></div>
-    <form onSubmit={submit}>
-      {mode === 'register' && <input required placeholder={T('name')} value={name} onChange={(e) => setName(e.target.value)} />}
-      <input required type="email" placeholder={T('email')} value={email} onChange={(e) => setEmail(e.target.value)} />
-      <input required type="password" placeholder={T('password')} value={pw} onChange={(e) => setPw(e.target.value)} />
-      <button className="btn gold big">{mode === 'login' ? T('login') : T('register')}</button>
-    </form>
-    <select value={lang} onChange={(e) => setLang(e.target.value)}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
-    <p className="muted small">{T('localNote')}</p>
-    {toast && <div className="toast">{toast}</div>}
-  </div></div>);
-}
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
   const done = Object.keys(user.completedStages).length;
@@ -223,7 +190,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db }) {
       <div className="progress"><i style={{ width: done + '%' }} /></div><small>{T('progress')}: {done}%</small>
       <div className="row"><button className="btn gold big" onClick={() => { const s = Math.min(user.currentStage, 100); const tier = tierOfStage(s);
         startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 20, diffRange: tier.diff }); }}>{T('continueChallenge')}</button>
-      <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button></div></div></section>
+      <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
+      <a className="btn" href="https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk">تحميل تطبيق أندرويد (APK)</a></div></div></section>
     <section className="grid2">
       <div className="card"><h3><Icon name="star" /> {T('questionOfDay')}</h3>{qotd && <><p>{qotd.text}</p>
         <button className="btn gold" onClick={() => startQuiz({ mode: 'qotd', title: T('questionOfDay'), questions: [qotd] })}>{T('start')}</button></>}</div>
@@ -567,7 +535,9 @@ function Profile({ T, lang, user, bank, updateUser, say, startQuiz }) {
   return (<div className="page"><h1>{T('profile')}</h1>
     <section className="card center">
       {user.avatar ? <img src={user.avatar} alt="" className="avatar" /> : <div className="avatar placeholder">{user.name[0]}</div>}
-      <h2>{user.name}</h2><p className="muted">{user.email} · {user.role}</p>
+      <h2>{user.name}</h2><p className="muted">ملف محلي بدون تسجيل دخول · {user.role === 'admin' ? 'المدير العام' : user.role}</p>
+      <div className="row wrap center-row"><input defaultValue={user.name} id="profile-name" placeholder={T('name')} />
+      <button className="btn gold small" onClick={() => { const v = document.getElementById('profile-name').value.trim(); if (v) { updateUser((u) => ({ ...u, name: v })); say('تم حفظ الاسم'); } }}>{T('save')}</button></div>
       <label className="btn small">صورة شخصية<input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files[0]; if (!f) return;
         const r = new FileReader(); r.onload = () => updateUser((u) => ({ ...u, avatar: r.result })); r.readAsDataURL(f); }} /></label>
       <div className="stat-grid">
@@ -605,6 +575,9 @@ function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setD
       say('تم استيراد بياناتك');
     } catch { say('ملف غير صالح'); } }); }
   return (<div className="page"><h1>{T('settings')}</h1><section className="card">
+    <div className="lb-row"><span>{T('name')}</span><span className="row"><input defaultValue={user.name} id="settings-name" placeholder={T('name')} />
+      <button className="btn gold small" onClick={() => { const v = document.getElementById('settings-name').value.trim(); if (v) { updateUser((u) => ({ ...u, name: v })); say('تم حفظ الاسم'); } }}>{T('save')}</button></span></div>
+    <p className="muted small">التطبيق يعمل بدون تسجيل دخول: ملفك المحلي وتقدمك محفوظان في هذا المتصفح، ولوحة الإدارة متاحة مباشرة من القائمة.</p>
     <div className="lb-row"><span>{T('language')}</span><select value={lang} onChange={(e) => setLang(e.target.value)}>
       <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></div>
     <div className="lb-row"><span>{T('theme')}</span><span className="row">
@@ -618,10 +591,12 @@ function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setD
       else say('لم يُمنح الإذن'); }}>{T('on')}</button></div>
     <p className="muted small">الأسئلة بالعربية هي الأكمل؛ الفرنسية والإنجليزية متوفرة للأسئلة المولّدة من قواعد البيانات (عواصم، عناصر، رياضيات، كواكب، ولايات) وتُوسّع تدريجياً بمراجعة بشرية — لا نقدّم ترجمة آلية غير مدققة على أنها موثقة.</p>
     <p className="muted small">{supabaseConfigured ? 'قاعدة البيانات السحابية Supabase مربوطة.' : T('localNote')}</p>
+    <div className="lb-row"><span>تطبيق أندرويد</span><a className="btn gold small" href="https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk">تحميل تطبيق أندرويد (APK)</a></div>
+    <p className="muted small">نفس التطبيق على هاتفك بدون تسجيل دخول ويعمل دون إنترنت. إذا طلب أندرويد السماح بالتثبيت من المتصفح، وافق ثم أكمل التثبيت. ويمكنك أيضاً تثبيت نسخة الويب (PWA) من قائمة المتصفح.</p>
     <div className="row wrap"><button className="btn" onClick={exportData}>{T('exportData')}</button>
       <label className="btn">{T('importData')}<input type="file" accept=".json" hidden onChange={importData} /></label>
       <button className="btn danger" onClick={() => { if (confirm(T('resetProgress') + '?')) updateUser((u) => ({ ...u, points: 0, currentStage: 1, completedStages: {}, answered: 0, correct: 0, wrong: 0, history: [], badges: [], master: false, catStats: {} })); }}>{T('resetProgress')}</button>
-      <button className="btn" onClick={() => setDb((d) => ({ ...d, session: null }))}>{T('logout')}</button></div>
+</div>
   </section></div>);
 }
 
@@ -694,7 +669,7 @@ function Admin({ T, lang, db, setDb, user, bank, stats, say }) {
       <p className="muted">حسب اللغة: {Object.entries(stats.byLang).map(([k, v]) => `${k}: ${v.toLocaleString()}`).join(' · ')}</p>
       <p className="muted">حسب الصعوبة: {Object.entries(stats.byDiff).sort().map(([k, v]) => `${k}: ${v}`).join(' · ')}</p>
       {CATEGORIES.map((c) => <div key={c.id} className="lb-row"><span>{c.names[lang]}</span><b>{(stats.byCat[c.id] || 0).toLocaleString()}</b></div>)}
-      <p className="muted">المستخدمون المحليون: {db.users.length} · أسئلة مضافة إدارياً: {db.customQuestions.length} · غير منشورة: {db.unpublished.length}</p></section>}
+      <p className="muted">الملفات المحلية: {db.users.length} · أسئلة مضافة إدارياً: {db.customQuestions.length} · غير منشورة: {db.unpublished.length}</p></section>}
     {tab === 'questions' && <section>
       <div className="row wrap"><input placeholder={T('search')} value={search} onChange={(e) => setSearch(e.target.value)} style={{ flex: 1 }} />
         <button className="btn gold" onClick={() => setEditing({ id: 'adm-' + uid(), text: '', options: ['', '', '', ''], correct: 0, explanation: '', category: 'culture', subcategory: 'معلومات عامة', difficulty: 5, source: '', lang: 'ar' })}>{T('add')}</button></div>
@@ -731,7 +706,7 @@ function Admin({ T, lang, db, setDb, user, bank, stats, say }) {
       <button className="btn small ghost" onClick={() => setDb((d) => ({ ...d, reports: d.reports.map((x) => (x.id === r.id ? { ...x, status: 'dismissed' } : x)) }))}>تجاهل</button></div></div>))}
       {!db.reports.length && <p className="muted">لا بلاغات</p>}</section>}
     {tab === 'users' && <section className="card">{db.users.map((u) => (<div key={u.id} className="lb-row">
-      <span>{u.name} <small className="muted">{u.email} · {u.points} · {Object.keys(u.completedStages).length}/100{u.suspended ? ' · موقوف' : ''}</small></span>
+      <span>{u.name} <small className="muted">{u.email ? u.email + ' · ' : ''} {u.points} · {Object.keys(u.completedStages).length}/100{u.suspended ? ' · موقوف' : ''}</small></span>
       <span className="row wrap"><select value={u.role} disabled={!isAdmin} onChange={(e) => setDb((d) => ({ ...d, users: d.users.map((x) => (x.id === u.id ? { ...x, role: e.target.value } : x)) }))}>
         <option value="admin">المدير العام</option><option value="moderator">مشرف</option><option value="editor">محرر أسئلة</option><option value="user">مستخدم</option></select>
       {isAdmin && u.id !== user.id && <><button className="btn small" onClick={() => setDb((d) => ({ ...d, users: d.users.map((x) => (x.id === u.id ? { ...x, suspended: !x.suspended } : x)) }))}>{u.suspended ? 'تفعيل' : 'إيقاف'}</button>
