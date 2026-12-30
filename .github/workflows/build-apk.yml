@@ -1,0 +1,58 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.js'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: pip install pillow && python3 scripts/make-icons.py
+      - run: npm run build
+        env:
+          VITE_BASE: ./
+      - name: Copy web build into Android assets
+        run: |
+          mkdir -p android-app/app/src/main/assets/www
+          cp -r dist/. android-app/app/src/main/assets/www/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK (installable directly)
+        run: gradle -p android-app assembleDebug --stacktrace
+      - name: Stage APK with release name
+        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk vision-elite.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vision-elite-apk
+          path: vision-elite.apk
+      - name: Publish APK to GitHub Release v1.0-android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view v1.0-android >/dev/null 2>&1 || gh release create v1.0-android --title "VISION ELITE — Android app v1.0" --notes "تطبيق VISION ELITE لأندرويد: بدون تسجيل دخول، يعمل دون إنترنت، 45,753 سؤالاً. حمّل vision-elite.apk وثبّته؛ وافق على التثبيت من المتصفح إذا طلب أندرويد ذلك."
+          gh release upload v1.0-android vision-elite.apk --clobber
