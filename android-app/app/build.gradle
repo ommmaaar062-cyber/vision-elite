@@ -32,5 +32,7 @@ android {
 dependencies {
     // WebViewAssetLoader: serve bundled web app from an https origin so
     // ES modules / dynamic import() work inside the APK (file:// blocks them).
-    implementation 'androidx.webkit:webkit:1.11.0'
+    // 1.9.0: last line compatible with compileSdk 34 (1.11.0 requires 35).
+    // WebViewAssetLoader API used here exists since webkit 1.0.
+    implementation 'androidx.webkit:webkit:1.9.0'
 }
