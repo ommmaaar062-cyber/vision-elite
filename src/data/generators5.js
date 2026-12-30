@@ -16,6 +16,8 @@ import { AUTHORS, SCIENTISTS, INVENTORS, ARTISTS, HISTORY_FIGURES, ATHLETES, CLU
 import { TERMS, VOCAB_SYN, VOCAB_ANT, VOCAB_EN, VOCAB_FR, PLURALS, EN_IRREGULAR } from './datasets-terms.js';
 import { SURAHS } from './datasets.js';
 import { CATEGORIES } from './taxonomy.js';
+import { SUBS } from './taxonomy-subs.js';
+CATEGORIES.forEach((c) => { c.subs = SUBS[c.id] || []; });
 
 export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 export function shuffle(arr, rand) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }

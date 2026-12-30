@@ -33,6 +33,6 @@ for (const q of bank) {
     ((bySub[q.category] || {})[q.subcategory] || 0) + 1;
   if (q.generated) generated++;
 }
-const stats = { total: bank.length, byCat, byDiff, byLang, bySub, generated, curated: bank.length - generated };
+const stats = { total: bank.length, byCat, byLang }; // v1.4.2 slim: entry-only fields (full stats recompute from bank)
 writeFileSync(new URL('../src/data/bank-stats.json', import.meta.url), JSON.stringify(stats) + '\n');
 console.log('bank-stats.json written:', stats.total, 'questions | byLang', JSON.stringify(byLang));

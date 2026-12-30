@@ -7,6 +7,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { generatedQuestions } from '../src/data/generators.js';
 import { CATEGORIES } from '../src/data/taxonomy.js';
+import { SUBS } from '../src/data/taxonomy-subs.js';
+CATEGORIES.forEach((c) => { c.subs = SUBS[c.id] || []; });
 import { textualViolation } from '../src/data/textual.js';
 const curated = readdirSync(new URL('../src/data/curated/', import.meta.url))
   .filter((f) => f.endsWith('.json'))

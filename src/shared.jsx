@@ -1,0 +1,159 @@
+import React, { useEffect, useRef } from 'react';
+import { rng, shuffle } from './data/rand.js';
+// Shared UI/helpers (v1.4.2): kept tiny so lazy screens can reuse them
+// without pulling every screen into the initial bundle.
+export const BADGES = [
+  { id: 'first-stage', icon: 'flag', ar: 'أول مرحلة', fr: 'Premier niveau', en: 'First stage', test: (u) => Object.keys(u.completedStages).length >= 1 },
+  { id: 'stages-10', icon: 'medal', ar: '10 مراحل', fr: '10 niveaux', en: '10 stages', test: (u) => Object.keys(u.completedStages).length >= 10 },
+  { id: 'stages-25', icon: 'medal', ar: '25 مرحلة', fr: '25 niveaux', en: '25 stages', test: (u) => Object.keys(u.completedStages).length >= 25 },
+  { id: 'stages-50', icon: 'trophy', ar: '50 مرحلة', fr: '50 niveaux', en: '50 stages', test: (u) => Object.keys(u.completedStages).length >= 50 },
+  { id: 'stages-75', icon: 'trophy', ar: '75 مرحلة', fr: '75 niveaux', en: '75 stages', test: (u) => Object.keys(u.completedStages).length >= 75 },
+  { id: 'perfect', icon: 'star', ar: 'مرحلة كاملة دون خطأ', fr: 'Niveau parfait', en: 'Perfect stage', test: (u) => Object.values(u.completedStages).some((s) => (s.total ? s.best === s.total : s.best === 20)) },
+  { id: 'points-1000', icon: 'chart', ar: '1000 نقطة', fr: '1000 points', en: '1000 points', test: (u) => u.points >= 1000 },
+  { id: 'points-5000', icon: 'chart', ar: '5000 نقطة', fr: '5000 points', en: '5000 points', test: (u) => u.points >= 5000 },
+  { id: 'answered-500', icon: 'bulb', ar: '500 سؤال مجاب', fr: '500 réponses', en: '500 answered', test: (u) => u.answered >= 500 },
+  { id: 'answered-2000', icon: 'bulb', ar: '2000 سؤال مجاب', fr: '2000 réponses', en: '2000 answered', test: (u) => u.answered >= 2000 },
+  { id: 'streak-3', icon: 'flame', ar: 'سلسلة 3 أيام', fr: 'Série de 3 jours', en: '3-day streak', test: (u) => (u.bestStreak || 0) >= 3 },
+  { id: 'streak-7', icon: 'flame', ar: 'سلسلة 7 أيام', fr: 'Série de 7 jours', en: '7-day streak', test: (u) => (u.bestStreak || 0) >= 7 },
+  { id: 'streak-14', icon: 'flame', ar: 'سلسلة 14 يوماً', fr: 'Série de 14 jours', en: '14-day streak', test: (u) => (u.bestStreak || 0) >= 14 },
+  { id: 'streak-30', icon: 'flame', ar: 'سلسلة 30 يوماً', fr: 'Série de 30 jours', en: '30-day streak', test: (u) => (u.bestStreak || 0) >= 30 },
+  { id: 'master', icon: 'crown', ar: 'VISION ELITE MASTER', fr: 'VISION ELITE MASTER', en: 'VISION ELITE MASTER', test: (u) => u.master },
+];
+const ICONS = {
+  moon: 'M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z', flask: 'M10 3h4M11 3v6l-5.5 9A2 2 0 0 0 7.2 21h9.6a2 2 0 0 0 1.7-3L13 9V3M8 15h8',
+  scroll: 'M6 4h13v13a3 3 0 0 1-3 3H6zM6 4a2 2 0 1 0 0 4h13', globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3z',
+  chart: 'M4 20V10M10 20V4M16 20v-8M22 20H2', bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 1 4 10.5c-.7.6-1 1.5-1 2.5H9c0-1-.3-1.9-1-2.5A6 6 0 0 1 12 3z',
+  trophy: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 5H4a3 3 0 0 0 3 5M17 5h3a3 3 0 0 1-3 5', chip: 'M7 7h10v10H7zM10 2v3M14 2v3M10 19v3M14 19v3M2 10h3M2 14h3M19 10h3M19 14h3',
+  scale: 'M12 3v18M6 21h12M12 6H5m7 0h7M5 6l-2.5 6a3.5 3.5 0 0 0 5 0L5 6zM19 6l-2.5 6a3.5 3.5 0 0 0 5 0L19 6z',
+  palette: 'M12 21a9 9 0 1 1 9-9c0 2-1.5 3-3.5 3H15a2.5 2.5 0 0 0-2 4c.4.6 0 2-1 2z', flag: 'M5 21V4h12l-2.5 4L17 12H5',
+  medal: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 21l5-2.5L17 21l-1.5-7', star: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6L12 16.7 6.6 19.6l1.1-6L3.2 9.4l6.1-.8z',
+  crown: 'M3 18h18M4 18 3 7l6 5 3-7 3 7 6-5-1 11z', home: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
+  play: 'M7 4l13 8-13 8z', book: 'M5 4h13v16H5zM5 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2', user: 'M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5',
+  gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1',
+  bell: 'M18 16H6c1.5-2 2-4 2-7a4 4 0 0 1 8 0c0 3 .5 5 2 7zM10 20a2 2 0 0 0 4 0', search: 'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',
+  spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8',
+  heart: 'M12 20.5C6 16.5 3 13.3 3 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 9 3.6c0 3.7-3 6.9-9 10.9z', check: 'M4 12.5 9.5 18 20 6.5', x: 'M6 6l12 12M18 6 6 18',
+  lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
+  brain: 'M9 4a3 3 0 0 0-3 3 3.5 3.5 0 0 0-1 6.8V17a3 3 0 0 0 3 3h1V4zM15 4a3 3 0 0 1 3 3 3.5 3.5 0 0 1 1 6.8V17a3 3 0 0 1-3 3h-1V4zM9 9h6M9 14h6',
+  database: 'M12 3c4.4 0 8 1.1 8 2.5S16.4 8 12 8 4 6.9 4 5.5 7.6 3 12 3zM4 5.5V12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V5.5M4 12v6.5c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5V12',
+  shield: 'M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4',
+  rocket: 'M12 2c3 2 5 6 5 10l-5 5-5-5c0-4 2-8 5-10zM12 10a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 12l-3 1 2 4M17 12l3 1-2 4M12 17v5',
+  pulse: 'M3 12h4l2.5-6 4 12 2.5-6H21',
+  leaf: 'M5 19C5 10 12 4 20 4c0 8-5 15-14 15M5 19c3-6 7-10 11-12',
+  languages: 'M4 6h9M8.5 4v2c0 4-2.5 7.5-5.5 9.5M6 9c1.5 3 4.5 5.5 8 6.5M13 20l4.5-9L22 20M14.8 16.5h5.4',
+  calendar: 'M5 5h14v15H5zM5 10h14M8 3v4M16 3v4',
+  sun: 'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4',
+  download: 'M12 3v12M6 10l6 6 6-6M4 21h16',
+  target: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',
+  flame: 'M12 3c1 3-2 4.5-2 7a2 2 0 0 0 4 0c0-1-.5-2-1-3 2.5 1.5 4 4 4 7a5 5 0 0 1-10 0c0-4 3-6 5-11z',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17l9 5 9-5',
+  refresh: 'M20 12a8 8 0 1 1-2.3-5.6M20 3v5h-5',
+  share: 'M12 15V3M7 8l5-5 5 5M5 13v8h14v-8',
+  skip: 'M5 5l8 7-8 7zM14 5l8 7-8 7z',
+  half: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 3v18',
+  vibrate: 'M8 3h8v18H8zM3 8c-1 2.7-1 5.3 0 8M21 8c1 2.7 1 5.3 0 8', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2', users: 'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c1-3.5 4-5 7-5s6 1.5 7 5M17 11a4 4 0 0 0-2-7.5M22 21c-.7-2.8-2.3-4.3-4.5-4.8',
+  beads: 'M12 3a9 9 0 1 0 9 9M12 3v3M19.5 6.5l-2 2M21 12h-3M5.5 6.5l2 2M3 12h3M7 19.5l2-2M17 19.5l-2-2M12 21v-3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  crescent: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5zM18 3l.7 1.8L20.5 5.5l-1.8.7L18 8l-.7-1.8L15.5 5.5l1.8-.7z',
+  plus: 'M12 5v14M5 12h14',
+};
+// Unified icon system v1.4: one 24px grid, 1.8 stroke, round caps/joins everywhere.
+export const Icon = ({ name, size = 22 }) => (<svg className="ve-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={ICONS[name] || ICONS.star} /></svg>);
+// Unified VISION ELITE identity v1.4 — ONE mark everywhere (splash, header,
+// home hero, PWA icons via scripts/make-icons.py, Android launcher/adaptive
+// icon, share card, certificate, favicon): navy rounded square, gold ring,
+// white V opening into a gold eye (vision) crowned by a gold star (elite).
+export const Logo = ({ size = 44 }) => (
+  <svg className="ve-logo" width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="VISION ELITE">
+    <defs><linearGradient id="ve-navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stopColor="#10295c" /><stop offset="1" stopColor="#0a1f44" /></linearGradient></defs>
+    <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#ve-navy)" />
+    <rect x="2" y="2" width="60" height="60" rx="15" fill="none" stroke="#d4af37" strokeWidth="2" />
+    <path d="M17 13l15 13L47 13" fill="none" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M8 41c7-8.5 15-12.5 24-12.5S49 32.5 56 41c-7 8.5-15 12.5-24 12.5S15 49.5 8 41z" fill="none" stroke="#d4af37" strokeWidth="3.5" strokeLinejoin="round" />
+    <circle cx="32" cy="41" r="7" fill="none" stroke="#d4af37" strokeWidth="3" /><circle cx="32" cy="41" r="3" fill="#d4af37" />
+    <path d="M50 7l1.2 3 3 1.2-3 1.2L50 15.4l-1.2-3-3-1.2 3-1.2z" fill="#d4af37" />
+  </svg>);
+// Same mark drawn on canvas (share-result card + certificate).
+export function drawLogoMark(x, cx, cy, size) {
+  const u = size / 64; x.save(); x.translate(cx - size / 2, cy - size / 2); x.scale(u, u);
+  x.fillStyle = '#0a1f44'; x.beginPath(); x.roundRect(2, 2, 60, 60, 15); x.fill();
+  x.strokeStyle = '#d4af37'; x.lineWidth = 2; x.stroke();
+  x.strokeStyle = '#fff'; x.lineWidth = 4.5; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(17, 13); x.lineTo(32, 26); x.lineTo(47, 13); x.stroke();
+  x.strokeStyle = '#d4af37'; x.lineWidth = 3.5;
+  x.beginPath(); x.moveTo(8, 41); x.bezierCurveTo(15, 32.5, 23, 28.5, 32, 28.5); x.bezierCurveTo(41, 28.5, 49, 32.5, 56, 41);
+  x.bezierCurveTo(49, 49.5, 41, 53.5, 32, 53.5); x.bezierCurveTo(23, 53.5, 15, 49.5, 8, 41); x.stroke();
+  x.lineWidth = 3; x.beginPath(); x.arc(32, 41, 7, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#d4af37'; x.beginPath(); x.arc(32, 41, 3, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.moveTo(50, 7); x.lineTo(51.2, 10); x.lineTo(54.2, 11.2); x.lineTo(51.2, 12.4); x.lineTo(50, 15.4);
+  x.lineTo(48.8, 12.4); x.lineTo(45.8, 11.2); x.lineTo(48.8, 10); x.closePath(); x.fill();
+  x.restore();
+}
+export function beep(ok, enabled) { if (!enabled) return; try {
+  _audioCtx = _audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+  if (_audioCtx.state === 'suspended') _audioCtx.resume();
+  const notes = ok ? [880, 1318] : [220, 165];
+  notes.forEach((f, i) => { const o = _audioCtx.createOscillator(); const g = _audioCtx.createGain();
+    o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.08, _audioCtx.currentTime + i * 0.12);
+    g.gain.exponentialRampToValueAtTime(0.001, _audioCtx.currentTime + i * 0.12 + 0.22);
+    o.connect(g); g.connect(_audioCtx.destination); o.start(_audioCtx.currentTime + i * 0.12); o.stop(_audioCtx.currentTime + i * 0.12 + 0.24); });
+} catch {} }
+export const buzz = (pattern, enabled) => { if (enabled && navigator.vibrate) { try { navigator.vibrate(pattern); } catch {} } };
+export function AvatarView({ user, size = 40 }) {
+  if (user.avatar) return <img src={user.avatar} alt="" className="avatar" style={{ width: size, height: size }} />;
+  const st = user.settings || {};
+  return (<span className="avatar-icon" style={{ width: size, height: size, background: st.avatarColor || '#d4af37' }} aria-label="avatar">
+    <Icon name={st.avatarIcon || 'crown'} size={Math.round(size * 0.58)} /></span>);
+}
+export function Confetti() {
+  const ref = useRef(null);
+  useEffect(() => { const c = ref.current; if (!c) return; const x = c.getContext('2d');
+    c.width = innerWidth; c.height = innerHeight;
+    const colors = ['#d4af37', '#2ecc71', '#4fc3f7', '#ec407a', '#b388ff', '#ffffff'];
+    const parts = Array.from({ length: 140 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * 0.4,
+      w: 6 + Math.random() * 7, h: 8 + Math.random() * 8, vy: 2.4 + Math.random() * 3.4, vx: -1.6 + Math.random() * 3.2,
+      rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24, color: colors[(Math.random() * colors.length) | 0] }));
+    let raf; const t0 = performance.now();
+    const tick = (t) => { x.clearRect(0, 0, c.width, c.height);
+      for (const p of parts) { p.y += p.vy; p.x += p.vx; p.rot += p.vr;
+        x.save(); x.translate(p.x, p.y); x.rotate(p.rot); x.fillStyle = p.color; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }
+      if (t - t0 < 3200) raf = requestAnimationFrame(tick); else x.clearRect(0, 0, c.width, c.height); };
+    raf = requestAnimationFrame(tick); return () => cancelAnimationFrame(raf); }, []);
+  return <canvas ref={ref} className="confetti" aria-hidden="true" />;
+}
+export const seedFromStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+export function pickQuestions(bank, { count, lang, category, diffRange, seed }) {
+  const rand = rng(seed || Math.floor(Math.random() * 1e9));
+  let pool = bank.filter((q) => (q.lang || 'ar') === lang);
+  if (category) pool = pool.filter((q) => q.category === category);
+  if (diffRange) pool = pool.filter((q) => q.difficulty >= diffRange[0] && q.difficulty <= diffRange[1]);
+  if (pool.length < count) { // widen difficulty, then language
+    let wide = bank.filter((q) => (q.lang || 'ar') === lang && (!category || q.category === category));
+    if (wide.length < count) wide = bank.filter((q) => !category || q.category === category);
+    pool = wide;
+  }
+  if (!category) { // mix categories round-robin
+    const byCat = {}; shuffle(pool, rand).forEach((q) => { (byCat[q.category] = byCat[q.category] || []).push(q); });
+    const cats = shuffle(Object.keys(byCat), rand); const out = []; let i = 0;
+    while (out.length < Math.min(count, pool.length)) { let added = false;
+      for (const c of cats) { if (byCat[c][i]) { out.push(byCat[c][i]); added = true; if (out.length >= count) break; } }
+      if (!added) break; i++; }
+    return out;
+  }
+  return shuffle(pool, rand).slice(0, count);
+}
+export const fmtDate = (ts) => new Date(ts).toLocaleDateString('ar-DZ');
+export const EMPTY_BANK = [];
+// Light Arabic loading state for screens that need the question bank while
+// its lazy chunk downloads (v1.4.1 fast entry). Home/splash render at once.
+export function BankLoading({ error, onRetry }) {
+  return (<div className="page"><section className="card" style={{ textAlign: 'center', padding: 36 }}>
+    <div className="bank-spinner" aria-hidden="true" />
+    <h3 dir="rtl" lang="ar">{error ? 'تعذّر تحميل بنك الأسئلة' : 'جاري تحميل بنك الأسئلة…'}</h3>
+    <p className="muted" dir="rtl" lang="ar">{error
+      ? 'تحقق من الاتصال بالإنترنت ثم حاول مجدداً. تقدّمك محفوظ.'
+      : 'لحظات فقط، تُجهَّز الأسئلة الآن. بقية التطبيق يعمل عادياً.'}</p>
+    {error && <button className="btn gold" onClick={onRetry}>حاول مجدداً</button>}
+  </section></div>);
+}
+export const starsOf = (c) => { if (!c) return 0; const r = c.best / (c.total || 20); return r >= 1 ? 3 : r >= 0.9 ? 2 : r >= 0.8 ? 1 : 0; };
