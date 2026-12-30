@@ -403,7 +403,7 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted small">{user.settings?.salawatEnabled ? `${T('reminderOn')} · ${T('every')} ${user.settings.salawatIntervalMin} ${T('minutes')}` : T('reminderOff')}
           {user.settings?.salawatEnabled && user.salawatLastAt ? ` · ${T('nextReminder')}: ${new Date(nextSalawatAt(user.settings, user.salawatLastAt)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
         <div className="row wrap">
-          <button className="btn small" onClick={() => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatEnabled: !u.settings?.salawatEnabled } }))}>{user.settings?.salawatEnabled ? T('off') : T('on')}</button>
+          <button className="btn small" onClick={() => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatEnabled: !u.settings?.salawatEnabled } }))}>{user.settings?.salawatEnabled ? T('disableReminder') : T('enableReminder')}</button>
           <button className="btn small" onClick={() => setView('settings')}>{T('settings')}</button>
         </div></div>
     </section>
@@ -940,9 +940,9 @@ function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setD
     <div className="lb-row"><span>{T('theme')}</span><span className="row">
       <button className={`btn small ${theme === 'dark' ? 'gold' : ''}`} onClick={() => setTheme('dark')}>{T('dark')}</button>
       <button className={`btn small ${theme === 'light' ? 'gold' : ''}`} onClick={() => setTheme('light')}>{T('light')}</button></span></div>
-    <div className="lb-row"><span>{T('sound')}</span><button className="btn small" onClick={() => setSound(!sound)}>{sound ? T('on') : T('off')}</button></div>
+    <div className="lb-row"><span>{T('sound')}</span><button className="btn small" onClick={() => setSound(!sound)}>{sound ? T('turnOff') : T('turnOn')}</button></div>
     <div className="lb-row"><span><Icon name="vibrate" size={16} /> {T('vibration')}</span>
-      <button className="btn small" onClick={() => updateUser((u) => ({ ...u, settings: { ...u.settings, vibration: u.settings?.vibration === false } }))}>{user.settings?.vibration === false ? T('off') : T('on')}</button></div>
+      <button className="btn small" onClick={() => updateUser((u) => ({ ...u, settings: { ...u.settings, vibration: u.settings?.vibration === false } }))}>{user.settings?.vibration === false ? T('turnOn') : T('turnOff')}</button></div>
     <div className="lb-row"><span><Icon name="target" size={16} /> {T('dailyGoal')}</span>
       <select value={user.settings?.dailyGoal || 20} onChange={(e) => updateUser((u) => ({ ...u, settings: { ...u.settings, dailyGoal: +e.target.value } }))}>
         {[10, 20, 30, 50].map((n) => <option key={n} value={n}>{n} {T('questions')}</option>)}</select></div>
@@ -956,7 +956,7 @@ function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setD
     <section className="settings-block"><h3><span className="cat-ico small-ico"><Icon name="crescent" size={18} /></span> {T('salawatReminder')}</h3>
       <p dir="rtl" lang="ar" className="salawat-text">{SALAWAT_TEXT}</p>
       <div className="lb-row"><span>{user.settings?.salawatEnabled ? T('reminderOn') : T('reminderOff')}</span>
-        <button className="btn small" onClick={() => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatEnabled: !u.settings?.salawatEnabled } }))}>{user.settings?.salawatEnabled ? T('on') : T('off')}</button></div>
+        <button className="btn small" onClick={() => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatEnabled: !u.settings?.salawatEnabled } }))}>{user.settings?.salawatEnabled ? T('disableReminder') : T('enableReminder')}</button></div>
       <div className="lb-row"><span>{T('every')}</span>
         <select value={user.settings?.salawatIntervalMin || 60} onChange={(e) => updateUser((u) => ({ ...u, salawatLastAt: Date.now(), settings: { ...u.settings, salawatIntervalMin: +e.target.value } }))}>
           {SALAWAT_INTERVALS.map((m) => <option key={m} value={m}>{m < 60 ? `${m} ${T('minutes')}` : m === 60 ? `1 ${T('hour')}` : `${m / 60} ${T('hours')}`}</option>)}</select></div>
@@ -971,7 +971,7 @@ function Settings({ T, lang, setLang, theme, setTheme, sound, setSound, db, setD
       if (!('Notification' in window)) return say('المتصفح لا يدعم الإشعارات');
       const p = await Notification.requestPermission();
       if (p === 'granted') { new Notification('VISION ELITE', { body: T('questionOfDay') + ' بانتظارك اليوم!' }); say('تم تفعيل إشعارات المتصفح'); }
-      else say('لم يُمنح الإذن'); }}>{T('on')}</button></div>
+      else say('لم يُمنح الإذن'); }}>{T('enableBrowserNotif')}</button></div>
     <p className="muted small">الأسئلة بالعربية هي الأكمل؛ الفرنسية والإنجليزية متوفرة للأسئلة المولّدة من قواعد البيانات (عواصم، عناصر، رياضيات، كواكب، ولايات) وتُوسّع تدريجياً بمراجعة بشرية — لا نقدّم ترجمة آلية غير مدققة على أنها موثقة.</p>
     <p className="muted small">{supabaseConfigured ? 'قاعدة البيانات السحابية Supabase مربوطة.' : T('localNote')}</p>
     <div className="lb-row"><span>تطبيق أندرويد</span><a className="btn gold small" href="https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk">تحميل تطبيق أندرويد (APK)</a></div>
