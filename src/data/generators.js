@@ -5,9 +5,8 @@ import { COUNTRIES, CONTINENTS, ELEMENTS, WILAYAS, SURAHS, PLANETS } from './dat
 import { extraQuestions3 } from './generators3.js';
 import { extraQuestions4 } from './generators4.js';
 import { extraQuestions5 } from './generators5.js';
-
-export function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
-export function shuffle(arr, rand) { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+import { rng, shuffle } from './rand.js';
+export { rng, shuffle };
 function pickDistractors(pool, correct, rand, n = 3) {
   const others = [...new Set(pool.filter((x) => String(x) !== String(correct)))];
   return shuffle(others, rand).slice(0, n);

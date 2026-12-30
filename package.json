@@ -1,13 +1,14 @@
 {
   "name": "vision-elite",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.4.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "validate": "node scripts/validate.mjs",
+    "gen:stats": "node scripts/gen-bank-stats.mjs",
     "test:features": "node scripts/test-features.mjs",
     "audit:distractors": "node scripts/audit-distractors.mjs"
   },
