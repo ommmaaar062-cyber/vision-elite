@@ -119,5 +119,40 @@ ok(mig.points === 777 && mig.settings.salawatEnabled === true && mig.settings.sa
   ok(champ.stage === 100 && champ.title === true && RAWNAQ_TITLE === 'الناجي من ديكتاتورية رونق', 'rawnaq stage 100 perfect earns survivor title');
   ok(applyRawnaqMistake(champ).title === true, 'rawnaq earned title survives later punishment');
 }
+
+// v1.8 character sections logic
+{
+  const { CHARACTERS, CHARACTER_IDS, CHAR_LEVELS, charBandOfLevel, charLevelQuestions, charDailyQuestion,
+    charStarsFor, freshChar, applyCharLevel, applyCharDaily, charBandComplete } = await import('../src/data/characters.js');
+  const { readFileSync } = await import('node:fs');
+  ok(CHARACTER_IDS.length === 4 && CHAR_LEVELS === 50, 'characters: 4 sections x 50 levels');
+  ok(charBandOfLevel(1) === 0 && charBandOfLevel(10) === 0 && charBandOfLevel(11) === 1 && charBandOfLevel(50) === 4, 'characters band mapping');
+  ok(charStarsFor(5) === 3 && charStarsFor(4) === 2 && charStarsFor(3) === 1 && charStarsFor(2) === 0, 'characters stars');
+  for (const cid of CHARACTER_IDS) {
+    const pool = JSON.parse(readFileSync(new URL('../src/data/char-' + cid + '.json', import.meta.url), 'utf8'));
+    ok(pool.length >= 400, cid + ' pool >= 400 (' + pool.length + ')');
+    const lv = charLevelQuestions(pool, cid, 1);
+    ok(lv.length === 5 && lv.every((q) => q.options.length === 4 && q.options[q.correct] === q.a), cid + ' level = 5 questions, correct wired');
+    ok(charLevelQuestions(pool, cid, 37).map((q) => q.q).join() === charLevelQuestions(pool, cid, 37).map((q) => q.q).join(), cid + ' level deterministic');
+    ok(charDailyQuestion(pool, cid, '2026-12-31').q === charDailyQuestion(pool, cid, '2026-12-31').q, cid + ' daily deterministic');
+    // difficulty rises: level 50 questions are tier 5, level 1 tier 1
+    ok(charLevelQuestions(pool, cid, 1).every((q) => q.diff === 1) && charLevelQuestions(pool, cid, 50).every((q) => q.diff === 5), cid + ' difficulty tiers rise');
+    let p = freshChar();
+    ok(p.unlocked === 1 && p.coins === 50 && !p.title, cid + ' fresh progress independent');
+    let r = applyCharLevel(p, CHARACTERS[cid], 1, 4, 40); p = r.prog;
+    ok(p.unlocked === 2 && p.levels[1].best === 4 && p.coins === 90, cid + ' pass 3/5+ unlocks next, coins added');
+    r = applyCharLevel(p, CHARACTERS[cid], 2, 2, 10); p = r.prog;
+    ok(p.unlocked === 2, cid + ' fail does not unlock');
+    for (let l = 1; l <= 10; l++) p.levels[l] = { best: 3 };
+    ok(charBandComplete(p, 0) && !charBandComplete(p, 1), cid + ' band completion');
+    const champ = applyCharLevel({ ...freshChar(), unlocked: 50 }, CHARACTERS[cid], 50, 5, 60).prog;
+    ok(champ.title === true, cid + ' level 50 pass earns title «' + CHARACTERS[cid].badgeTitle + '»');
+    let d = applyCharDaily(freshChar(), '2026-12-31', '2026-12-30', 15);
+    ok(d.prog.daily.streak === 1 && d.bonus > 0, cid + ' daily streak + bonus');
+    d = applyCharDaily(d.prog, '2026-12-31', '2026-12-30', 0);
+    ok(d.bonus === 0 && d.prog.daily.streak === 1, cid + ' daily no double bonus same day');
+  }
+}
+
 console.log(fail ? `\n${fail} FAILURES` : '\nALL FEATURE TESTS OK');
 process.exit(fail ? 1 : 0);

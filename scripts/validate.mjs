@@ -76,5 +76,37 @@ console.log('TEXTUAL RULE: numeric-option questions =', numericOptionCount, '| a
   if (RIDDLES.length !== 500 || perBand.some((n) => n !== 50) || !perLevelOk) errors.push('riddle counts');
 }
 
+
+// --- v1.8 character sections: بنفسج/صالح/إلياس/عمر pools ---
+{
+  const { CHARACTERS, CHARACTER_IDS, CHAR_LEVELS, CHAR_PER_LEVEL, charLevelQuestions } = await import('../src/data/characters.js');
+  for (const cid of CHARACTER_IDS) {
+    const pool = JSON.parse(readFileSync(new URL('../src/data/char-' + cid + '.json', import.meta.url), 'utf8'));
+    let cErr = 0; const seenQ = new Set();
+    for (const q of pool) {
+      const key = q.q.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (seenQ.has(key)) { errors.push(cid + ' dup ' + q.q); cErr++; } seenQ.add(key);
+      const opts = [q.a, ...q.w];
+      if (opts.length !== 4 || new Set(opts.map(String)).size !== 4) { errors.push(cid + ' options ' + q.q); cErr++; }
+      if (!q.hint?.trim() || !q.why?.trim() || !q.type?.trim()) { errors.push(cid + ' hint/why/type ' + q.q); cErr++; }
+      if (!(q.diff >= 1 && q.diff <= 5)) { errors.push(cid + ' diff ' + q.q); cErr++; }
+      const v = textualViolation({ text: q.q, options: opts });
+      if (v) { errors.push(cid + ' TEXTUAL RULE: ' + v + ' :: ' + q.q); cErr++; }
+    }
+    const perDiff = [1, 2, 3, 4, 5].map((d) => pool.filter((q) => q.diff === d).length);
+    // every level: exactly 5, no repeats inside level, correct wired
+    let levelsOk = true; const usedInBand = new Set();
+    for (let l = 1; l <= CHAR_LEVELS; l++) {
+      const qs = charLevelQuestions(pool, cid, l);
+      if (qs.length !== CHAR_PER_LEVEL || new Set(qs.map((q) => q.q)).size !== CHAR_PER_LEVEL
+        || qs.some((q) => q.options.length !== 4 || q.options[q.correct] !== q.a)) levelsOk = false;
+      if ((l - 1) % 10 === 0) usedInBand.clear();
+      qs.forEach((q) => { if (usedInBand.has(q.q)) levelsOk = false; usedInBand.add(q.q); });
+    }
+    console.log('CHARACTER', cid, CHARACTERS[cid].title, pool.length, '| per diff', perDiff.join(','), '| levels ok', levelsOk, '| errors', cErr);
+    if (pool.length < 400 || perDiff.some((n) => n < 50) || !levelsOk) errors.push(cid + ' pool counts/levels');
+  }
+}
+
 if (errors.length) { console.error('ERRORS', errors.length); console.error(errors.slice(0, 30).join('\n')); process.exit(1); }
 console.log('VALIDATION OK');

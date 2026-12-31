@@ -271,3 +271,109 @@ export function RawnaqAvatar({ size = 96, mood = 'stern' }) {
       {pleased && <path d="M24 30l1.4 3.6L29 35l-3.6 1.4L24 40l-1.4-3.6L19 35l3.6-1.4zM96 30l1.4 3.6L101 35l-3.6 1.4L96 40l-1.4-3.6L91 35l3.6-1.4z" fill="#d4af37" />}
     </svg>);
 }
+
+// ---- شخصيات v1.8: بنفسج / صالح / إلياس / عمر — custom SVG, no emoji ----
+// mood: idle | happy | celebrate | encourage | think
+function CharFace({ mood, skin = '#f2c79b', browColor = '#4a3220', lip = '#a04a3a' }) {
+  const mouth = mood === 'happy' || mood === 'celebrate' ? 'M48 79q12 11 24 0q-3 9-12 9t-12-9z'
+    : mood === 'encourage' ? 'M50 81q10 6 20 0' : mood === 'think' ? 'M52 83q8-4 16 0' : 'M49 80q11 8 22 0';
+  const browY = mood === 'think' ? 51 : 53;
+  return (<>
+    <path d={`M42 ${browY}q6-4 12-1M66 ${browY - 1}q6-3 12 1`} fill="none" stroke={browColor} strokeWidth="2.6" strokeLinecap="round" />
+    {mood === 'celebrate' ? (<path d="M43 63q5-6 10 0M67 63q5-6 10 0" fill="none" stroke="#2c1c10" strokeWidth="2.8" strokeLinecap="round" />)
+      : (<><circle cx="48" cy="62" r="3.4" fill="#2c1c10" /><circle cx="72" cy="62" r="3.4" fill="#2c1c10" />
+        <circle cx="49.2" cy="60.8" r="1.1" fill="#fff" /><circle cx="73.2" cy="60.8" r="1.1" fill="#fff" /></>)}
+    <path d="M60 65q3 6 0 9" fill="none" stroke="#d89a63" strokeWidth="2.2" strokeLinecap="round" />
+    <ellipse cx="42" cy="75" rx="5.5" ry="3.4" fill="#f0a08a" opacity=".6" />
+    <ellipse cx="78" cy="75" rx="5.5" ry="3.4" fill="#f0a08a" opacity=".6" />
+    <path d={mouth} fill={mood === 'happy' || mood === 'celebrate' ? lip : 'none'} stroke={lip} strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+  </>);
+}
+const CharShell = ({ size, mood, label, bg, ring, children }) => (
+  <svg className={`char-svg mood-${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={label}>
+    <circle cx="60" cy="60" r="58" fill={bg} />
+    <circle cx="60" cy="60" r="58" fill="none" stroke={ring} strokeWidth="2.5" />
+    {children}
+  </svg>);
+
+// بنفسج — girl who loves heritage: violet dress, flower in hair, arch motif.
+export function BanafsajAvatar({ size = 96, mood = 'idle' }) {
+  return (<CharShell size={size} mood={mood} label="بنفسج" bg="#2c1450" ring="#b388ff">
+    <path d="M18 118V52a42 42 0 0 1 84 0v66" fill="none" stroke="#8e44ad" strokeWidth="3" opacity=".55" />
+    <path d="M26 118c-3-30 0-58 10-74 6-9 14-13 24-13s18 4 24 13c10 16 13 44 10 74z" fill="#2a1a12" />
+    <path d="M24 118c5-18 18-27 36-27s31 9 36 27z" fill="#6c3483" />
+    <path d="M24 118c5-18 18-27 36-27s31 9 36 27" fill="none" stroke="#d4af37" strokeWidth="2.4" />
+    <path d="M46 93l14 12 14-12" fill="none" stroke="#d4af37" strokeWidth="2.4" strokeLinejoin="round" />
+    <circle cx="60" cy="107" r="3" fill="#d4af37" />
+    <ellipse cx="60" cy="62" rx="25" ry="29" fill="#f6cfa6" />
+    <path d="M35 60c-1-22 11-34 25-34s26 12 25 34c-5-15-13-23-25-23S40 45 35 60z" fill="#2a1a12" />
+    <path d="M35 58c-3 17-1 34 4 48l7-3c-4-14-5-29-3-43zM85 58c3 17 1 34-4 48l-7-3c4-14 5-29 3-43z" fill="#2a1a12" />
+    {/* violet flower in hair */}
+    <g transform="translate(84 34)">{[0, 72, 144, 216, 288].map((a) => <ellipse key={a} cx="0" cy="-6" rx="4" ry="6.5" fill="#a569bd" transform={`rotate(${a})`} />)}<circle r="3.4" fill="#f9e79f" /></g>
+    <circle cx="36" cy="74" r="2.8" fill="#d4af37" /><circle cx="84" cy="74" r="2.8" fill="#d4af37" />
+    <CharFace mood={mood} lip="#9b3b6e" />
+    {mood === 'celebrate' && <path d="M20 30l1.4 3.6L25 35l-3.6 1.4L20 40l-1.4-3.6L15 35l3.6-1.4z" fill="#d4af37" />}
+  </CharShell>);
+}
+// صالح — tech young man: teal hoodie, headphones, glasses, circuit nodes.
+export function SalehAvatar({ size = 96, mood = 'idle' }) {
+  return (<CharShell size={size} mood={mood} label="صالح" bg="#06333a" ring="#2ec4b6">
+    <path d="M16 34h16v14M104 34H88v14M16 88h14M104 88H90" fill="none" stroke="#0e9594" strokeWidth="2.4" opacity=".7" />
+    <circle cx="16" cy="34" r="3" fill="#2ec4b6" /><circle cx="104" cy="34" r="3" fill="#2ec4b6" />
+    <circle cx="16" cy="88" r="3" fill="#2ec4b6" /><circle cx="104" cy="88" r="3" fill="#2ec4b6" />
+    <path d="M24 118c5-19 18-28 36-28s31 9 36 28z" fill="#0a6e6d" />
+    <path d="M44 92q16 10 32 0l-4 12q-12 6-24 0z" fill="#084f4e" />
+    <path d="M52 104v10M68 104v10" stroke="#d4af37" strokeWidth="2.6" strokeLinecap="round" />
+    <ellipse cx="60" cy="61" rx="25" ry="29" fill="#eebd93" />
+    <path d="M35 58c-1-20 11-31 25-31s26 11 25 31c-3-13-9-20-16-22 1 4 0 7-2 10-3-6-8-9-14-8-8 1-15 8-18 20z" fill="#1c1410" />
+    {/* headphones */}
+    <path d="M33 62a27 27 0 0 1 54 0" fill="none" stroke="#123" strokeWidth="5" strokeLinecap="round" />
+    <rect x="27" y="58" width="11" height="20" rx="5" fill="#0e9594" stroke="#d4af37" strokeWidth="1.6" />
+    <rect x="82" y="58" width="11" height="20" rx="5" fill="#0e9594" stroke="#d4af37" strokeWidth="1.6" />
+    <CharFace mood={mood} />
+    {/* glasses */}
+    <rect x="38" y="53" width="19" height="15" rx="4" fill="rgba(255,255,255,.12)" stroke="#2ec4b6" strokeWidth="2.2" />
+    <rect x="63" y="53" width="19" height="15" rx="4" fill="rgba(255,255,255,.12)" stroke="#2ec4b6" strokeWidth="2.2" />
+    <path d="M57 59h6" stroke="#2ec4b6" strokeWidth="2.2" strokeLinecap="round" />
+    {mood === 'think' && <circle cx="88" cy="90" r="6.5" fill="#eebd93" stroke="#d89a63" strokeWidth="1.5" />}
+  </CharShell>);
+}
+// إلياس — sporty: green jersey with white stripe, football.
+export function IlyasAvatar({ size = 96, mood = 'idle' }) {
+  return (<CharShell size={size} mood={mood} label="إلياس" bg="#0b3d24" ring="#2ecc71">
+    <path d="M14 96q46-16 92 0" fill="none" stroke="#1e9e57" strokeWidth="3" opacity=".6" />
+    <path d="M22 118c5-19 19-28 38-28s33 9 38 28z" fill="#128a43" />
+    <path d="M52 90h16l3 28H49z" fill="#ffffff" />
+    <path d="M44 92l16 12 16-12" fill="none" stroke="#d4af37" strokeWidth="2.6" strokeLinejoin="round" />
+    <path d="M22 106q10-4 18-2M98 106q-10-4-18-2" fill="none" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" />
+    <ellipse cx="60" cy="61" rx="25" ry="29" fill="#e8b285" />
+    <path d="M35 57c0-19 11-30 25-30s25 11 25 30c-4-12-11-18-20-19-9-1-17 4-22 11-3 4-6 7-8 8z" fill="#14100c" />
+    <path d="M38 44q22-12 44 0" fill="none" stroke="#128a43" strokeWidth="5" strokeLinecap="round" />
+    <CharFace mood={mood} browColor="#241708" />
+    {/* football */}
+    <g transform="translate(94 96)"><circle r="15" fill="#fff" stroke="#0f5c33" strokeWidth="2" />
+      <path d="M0-6l6 4-2 7h-8l-2-7z" fill="#14301f" />
+      <path d="M0-15v9M13-7l-7 3M9 12l-5-7M-9 12l5-7M-13-7l7 3" stroke="#14301f" strokeWidth="1.8" /></g>
+    {mood === 'celebrate' && (<><path d="M24 96q-10-8-12-20" fill="none" stroke="#128a43" strokeWidth="9" strokeLinecap="round" /><circle cx="11" cy="72" r="6" fill="#e8b285" /></>)}
+  </CharShell>);
+}
+// عمر — elegant businessman: navy suit, gold tie, rising chart motif.
+export function OmarAvatar({ size = 96, mood = 'idle' }) {
+  return (<CharShell size={size} mood={mood} label="عمر" bg="#0a1f44" ring="#d4af37">
+    <path d="M14 92l18-14 12 8 20-22" fill="none" stroke="#d4af37" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" opacity=".75" />
+    <path d="M64 64l-2 10 10-2z" fill="#d4af37" opacity=".9" />
+    <path d="M22 118c5-19 19-28 38-28s33 9 38 28z" fill="#10295c" />
+    <path d="M46 90h28l-14 28z" fill="#ffffff" />
+    <path d="M46 90l14 28 14-28M46 90l-8 28M74 90l8 28" fill="none" stroke="#0a1f44" strokeWidth="2.4" strokeLinejoin="round" />
+    <path d="M57 92h6l2 8-5 14-5-14z" fill="#c9a227" />
+    <circle cx="60" cy="91" r="2.6" fill="#a87f1f" />
+    <rect x="86" y="104" width="9" height="6" fill="#d4af37" transform="rotate(-8 90 107)" />
+    <ellipse cx="60" cy="60" rx="25" ry="29" fill="#f0c096" />
+    <path d="M35 56c-1-19 11-30 25-30s26 11 25 30c-4-12-10-18-18-20-8-2-17 2-23 9-4 4-7 8-9 11z" fill="#201612" />
+    {/* trimmed beard */}
+    <path d="M40 72q2 17 20 17t20-17q-3 10-9 13-5 2-11 2t-11-2q-6-3-9-13z" fill="#201612" opacity=".92" />
+    <CharFace mood={mood} browColor="#201612" />
+    {mood === 'celebrate' && <path d="M98 30l1.4 3.6L103 35l-3.6 1.4L98 40l-1.4-3.6L93 35l3.6-1.4z" fill="#d4af37" />}
+  </CharShell>);
+}
+export const CHARACTER_AVATARS = { banafsaj: BanafsajAvatar, saleh: SalehAvatar, ilyas: IlyasAvatar, omar: OmarAvatar };

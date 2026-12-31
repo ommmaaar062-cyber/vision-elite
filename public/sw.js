@@ -1,11 +1,11 @@
-// VISION ELITE service worker v1.7.0 — دخول مباشر بلا شاشة بداية — bulletproof entry.
+// VISION ELITE service worker v1.8.0 — دخول مباشر بلا شاشة بداية — bulletproof entry.
 // Rules: index.html is NEVER precached and navigations are network-first
 // with no-store, so index + hashed chunks always come from the same
 // deploy. Old caches (v8/v9/v10…) are purged on activate; the page
 // reloads once on controllerchange (see index.html). A hashed-chunk 404
 // purges all caches so the page watchdog can recover instead of sitting
 // on a blank blue screen.
-const CACHE = 'vision-elite-v15';
+const CACHE = 'vision-elite-v16';
 const CORE = ['./manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
