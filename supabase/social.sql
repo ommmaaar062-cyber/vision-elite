@@ -119,3 +119,5 @@ create policy "ve-files upload own folder" on storage.objects for insert to auth
 drop policy if exists "ve-files delete own folder" on storage.objects;
 create policy "ve-files delete own folder" on storage.objects for delete to authenticated
   using (bucket_id = 've-files' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- v2.0.1: also run supabase/social-fix.sql (anonymous-user trigger fix).
