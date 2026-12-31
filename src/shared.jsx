@@ -172,9 +172,9 @@ export function GrandmaAvatar({ size = 96, mood = 'idle' }) {
   const browY = mood === 'think' ? 50 : 52;
   return (
     <svg className={`grandma-svg mood-${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="الجدة شهيناز">
-      <circle cx="60" cy="60" r="58" fill="#10295c" />
-      <circle cx="60" cy="60" r="58" fill="none" stroke="#d4af37" strokeWidth="2.5" />
-      <circle cx="60" cy="60" r="51" fill="#16336e" />
+      <rect x="2" y="2" width="116" height="116" rx="10" fill="#10295c" />
+      <rect x="2" y="2" width="116" height="116" rx="10" fill="none" stroke="#d4af37" strokeWidth="2.5" />
+      <rect x="9" y="9" width="102" height="102" rx="8" fill="#16336e" />
       {/* dress */}
       <path d="M22 118c4-20 18-30 38-30s34 10 38 30z" fill="#0a1f44" />
       <path d="M22 118c4-20 18-30 38-30s34 10 38 30" fill="none" stroke="#d4af37" strokeWidth="2.5" />
@@ -230,9 +230,9 @@ export function RawnaqAvatar({ size = 96, mood = 'stern' }) {
   const mouth = angry ? 'M51 84q9-7 18 0q-2 8-9 8t-9-8z' : pleased ? 'M50 80q10 9 20 0' : 'M52 82h16';
   return (
     <svg className={`rawnaq-svg mood-${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="رونق">
-      <circle cx="60" cy="60" r="58" fill={angry ? '#3d0a12' : '#160a24'} />
-      <circle cx="60" cy="60" r="58" fill="none" stroke={angry ? '#c0392b' : '#d4af37'} strokeWidth="2.5" />
-      <circle cx="60" cy="60" r="51" fill={angry ? '#57101c' : '#241040'} />
+      <rect x="2" y="2" width="116" height="116" rx="10" fill={angry ? '#3d0a12' : '#160a24'} />
+      <rect x="2" y="2" width="116" height="116" rx="10" fill="none" stroke={angry ? '#c0392b' : '#d4af37'} strokeWidth="2.5" />
+      <rect x="9" y="9" width="102" height="102" rx="8" fill={angry ? '#57101c' : '#241040'} />
       {/* long black hair behind shoulders */}
       <path d="M28 118c-4-34-2-66 10-84 6-8 14-12 22-12s16 4 22 12c12 18 14 50 10 84z" fill="#0b0b12" />
       <path d="M34 112c-2-28 0-54 8-70M86 112c2-28 0-54-8-70" fill="none" stroke="#2c2c3d" strokeWidth="3" strokeLinecap="round" />
@@ -291,8 +291,8 @@ function CharFace({ mood, skin = '#f2c79b', browColor = '#4a3220', lip = '#a04a3
 }
 const CharShell = ({ size, mood, label, bg, ring, children }) => (
   <svg className={`char-svg mood-${mood}`} width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={label}>
-    <circle cx="60" cy="60" r="58" fill={bg} />
-    <circle cx="60" cy="60" r="58" fill="none" stroke={ring} strokeWidth="2.5" />
+    <rect x="2" y="2" width="116" height="116" rx="10" fill={bg} />
+    <rect x="2" y="2" width="116" height="116" rx="10" fill="none" stroke={ring} strokeWidth="2.5" />
     {children}
   </svg>);
 

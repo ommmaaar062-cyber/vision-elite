@@ -279,7 +279,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-19') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-191') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -356,8 +356,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.9.0:</b> {T('whatsNew19')}</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-19', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.9.1:</b> {T('whatsNew191')}</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-191', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="grid2">
       <div className="card streak-card">
         <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>

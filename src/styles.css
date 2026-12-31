@@ -246,3 +246,26 @@ footer{display:flex;flex-direction:column;gap:4px;align-items:center}
 .char-home-card h3{margin:0 0 6px;color:#fff}
 .char-home-card .pill{background:rgba(255,255,255,.1);color:#fff}.char-home-card .pill.gold{color:var(--ve-gold)}
 .char-home-head{display:flex;gap:14px;align-items:center}
+
+/* v1.9.1 — simple square icon tiles (same glyphs, colors and characters) */
+.cat-ico{border-radius:8px}
+.cat-ico.small-ico{border-radius:7px}
+.avatar,.avatar-icon,.avatar-pick{border-radius:8px}
+.swatch{width:40px;height:40px;border-radius:7px}
+.week-dot{border-radius:7px}
+.icon-btn{width:42px;height:42px;min-width:42px;min-height:42px;padding:0;border-radius:8px}
+.icon-btn .dot{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 4px;border-radius:5px}
+.mainnav button,.tabs button,.pill{border-radius:8px}
+.mainnav button{min-height:44px;padding:8px 12px}
+.btn{border-radius:8px}
+.opt-letter{display:inline-flex;align-items:center;justify-content:center;flex:none;width:32px;height:32px;padding:0;border-radius:7px}
+.cat-card,.mode-card,.stage,.badge,.stat-grid div{border-radius:8px}
+.stage-ico{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.flame-ico,.salawat-ico{display:inline-flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:8px}
+.flame-ico{background:var(--surface2);border:1px solid var(--border)}
+.salawat-ico{background:rgba(255,255,255,.08);border:1px solid var(--ve-gold)}
+.card h3>.ve-icon,.settings-block h3>.ve-icon,.tier-head>.ve-icon{width:36px;height:36px;padding:7px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.mode-card>.ve-icon{width:56px;height:56px;padding:13px;background:var(--surface2);border:1px solid var(--gold);border-radius:8px}
+.badge>.ve-icon{width:48px;height:48px;padding:11px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
+.char-svg,.grandma-svg,.rawnaq-svg{border-radius:8px}
+@media(max-width:640px){.mainnav button{min-height:44px}.icon-btn{width:44px;height:44px;min-width:44px;min-height:44px}}
