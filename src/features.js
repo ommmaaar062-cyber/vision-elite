@@ -33,6 +33,7 @@ export function ensureUserExtras(u) {
   if (!u.tasbih || typeof u.tasbih !== 'object') u.tasbih = defaultTasbih();
   else u.tasbih = { ...defaultTasbih(), ...u.tasbih, counts: u.tasbih.counts || {}, todayCounts: u.tasbih.todayCounts || {} };
   if (typeof u.salawatLastAt !== 'number') u.salawatLastAt = 0;
+  if (typeof u.username !== 'string') u.username = ''; // v2.0 social @username, progress untouched
   return u;
 }
 

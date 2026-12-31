@@ -269,3 +269,32 @@ footer{display:flex;flex-direction:column;gap:4px;align-items:center}
 .badge>.ve-icon{width:48px;height:48px;padding:11px;background:var(--surface2);border:1px solid var(--border);border-radius:8px}
 .char-svg,.grandma-svg,.rawnaq-svg{border-radius:8px}
 @media(max-width:640px){.mainnav button{min-height:44px}.icon-btn{width:44px;height:44px;min-width:44px;min-height:44px}}
+
+/* v2.0 — منشورات الناس (square tiles, same identity) */
+.social-home-card{cursor:pointer}
+.social-home-card:hover{border-color:var(--gold)}
+.social-avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:8px;color:#1a1400;border:1px solid var(--gold)}
+.social-composer textarea,.social-post textarea{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:8px 0;font:inherit;color:inherit;resize:vertical}
+.social-username{display:inline-flex;align-items:center;gap:2px}
+.social-username input{width:140px}
+.social-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.social-thumb{position:relative;width:84px;height:84px;border-radius:8px;overflow:hidden;border:1px solid var(--border)}
+.social-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.social-thumb button{position:absolute;top:4px;inset-inline-end:4px;width:26px;height:26px;border-radius:7px;border:1px solid var(--border);background:rgba(10,31,68,.85);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.social-filters input{flex:1;min-width:180px}
+.social-head{align-items:flex-start;flex-wrap:wrap}
+.social-author{display:flex;flex-direction:column;flex:1;min-width:120px}
+.social-body{white-space:pre-wrap;word-break:break-word;line-height:1.7}
+.social-images{display:grid;gap:8px;margin:10px 0}
+.social-images.n1{grid-template-columns:1fr}
+.social-images.n2,.social-images.n3,.social-images.n4{grid-template-columns:1fr 1fr}
+.social-img{padding:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface2);cursor:pointer}
+.social-img img{width:100%;height:100%;max-height:340px;object-fit:cover;display:block}
+.social-actions{border-top:1px solid var(--border);padding-top:10px}
+.social-comments{border-top:1px solid var(--border);margin-top:10px;padding-top:10px;display:flex;flex-direction:column;gap:12px}
+.social-comment{display:flex;gap:10px;align-items:flex-start}
+.social-comment-body{flex:1;min-width:0}
+.social-comment-body p{margin:4px 0;white-space:pre-wrap;word-break:break-word}
+.social-comment-form input{flex:1;min-width:0}
+.social-viewer{position:fixed;inset:0;z-index:60;background:rgba(4,10,28,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
+.social-viewer img{max-width:100%;max-height:78vh;border-radius:8px;border:1px solid var(--gold)}

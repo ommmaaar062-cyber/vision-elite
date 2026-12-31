@@ -40,6 +40,7 @@ const Admin = lazyScreen('Admin');
 const Shahinaz = lazy(() => import('./grandma.jsx').then((m) => ({ default: m.Shahinaz }))); // v1.6 lazy section + riddle bank
 const Rawnaq = lazy(() => import('./rawnaq.jsx').then((m) => ({ default: m.Rawnaq }))); // v1.7 lazy section; bank loads on entry intent
 const CharacterSection = lazy(() => import('./characters.jsx').then((m) => ({ default: m.CharacterSection }))); // v1.8 بنفسج/صالح/إلياس/عمر + v1.9 محمد شاهين
+const Social = lazy(() => import('./social.jsx').then((m) => ({ default: m.Social }))); // v2.0 منشورات الناس (lazy, supabase in chunk)
 const ScreenFallback = () => (<div className="page"><section className="card" style={{ textAlign: 'center', padding: 28 }}><div className="bank-spinner" aria-hidden="true" /></section></div>);
 
 // v1.5.1: no splash/start screen — Omar asked for direct entry to Home.
@@ -146,6 +147,11 @@ export default function App() {
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => { // v2.0 social: comments/likes on my posts -> notifications center (idle, lazy chunk)
+    const id = setTimeout(() => { import('./social-api.js').then((m) => m.checkSocialNotifications(setDb)).catch(() => {}); }, 6000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const updateUser = (fn) => setDb((d) => { const nd = { ...d, users: d.users.map((u) => (u.id === d.session ? fn({ ...u }) : u)) }; return nd; });
 
   const qotd = useMemo(() => { if (!bank.length) return null;
@@ -216,7 +222,7 @@ export default function App() {
 
   const myNotifs = db.notifications.filter((n) => n.userId === user.id);
   const unread = myNotifs.filter((n) => !n.read).length;
-  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['shahinaz', 'grandma', T('shahinaz')], ['rawnaq', 'crown', T('rawnaq')], ['banafsaj', 'scroll', T('banafsaj')], ['saleh', 'chip', T('saleh')], ['ilyas', 'trophy', T('ilyas')], ['omar', 'chart', T('omarChar')], ['shaheen', 'book', T('shaheen')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
+  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['shahinaz', 'grandma', T('shahinaz')], ['rawnaq', 'crown', T('rawnaq')], ['banafsaj', 'scroll', T('banafsaj')], ['saleh', 'chip', T('saleh')], ['ilyas', 'trophy', T('ilyas')], ['omar', 'chart', T('omarChar')], ['shaheen', 'book', T('shaheen')], ['social', 'users', T('social')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
   if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
 
   return (
@@ -261,6 +267,7 @@ export default function App() {
         {view === 'rawnaq' && <Rawnaq {...{ T, lang, sound, vibration: user.settings?.vibration !== false, say, setView: goView, bank, bankReady, bankError, loadBank, db, setDb, user }} />}
         {CHARACTER_IDS.includes(view) && <CharacterSection charId={view} {...{ T, lang, sound, vibration: user.settings?.vibration !== false, say, setView: goView, db, setDb, user }} />}
         {view === 'shahinaz' && <Shahinaz {...{ T, lang, sound, vibration: user.settings?.vibration !== false, say, setView: goView, db, setDb, user }} />}
+        {view === 'social' && <Social {...{ T, lang, user, updateUser, say, setDb, sound, vibration: user.settings?.vibration !== false }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView: goView, user, updateUser, db, setDb, say, startQuiz }} />}
       </Suspense></main>
       <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE © {new Date().getFullYear()}</span>
@@ -279,7 +286,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-191') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-200') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -356,8 +363,22 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.9.1:</b> {T('whatsNew191')}</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-191', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v2.0.0:</b> {T('whatsNew20')}</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-200', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    <section className="card social-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
+      onClick={() => setView('social')} onKeyDown={(e) => { if (e.key === 'Enter') setView('social'); }}>
+      <div className="row">
+        <span className="cat-ico"><Icon name="users" size={28} /></span>
+        <div><h2 style={{ margin: '0 0 4px' }}>منشورات الناس</h2>
+          <p className="muted" style={{ margin: 0 }}>انشر سؤالاً أو معلومة أو إنجازاً، علّق وتفاعل مع مجتمع VISION ELITE — بدون تسجيل دخول.</p></div>
+      </div>
+      <div className="row wrap">
+        <span className="pill gold">منشور +10 نقاط</span>
+        <span className="pill">تعليق +5 نقاط</span>
+        <span className="pill">حتى 4 صور في المنشور</span>
+        <button className="btn gold" onClick={(e) => { e.stopPropagation(); setView('social'); }}>افتح منشورات الناس</button>
+      </div>
+    </section>
     <section className="grid2">
       <div className="card streak-card">
         <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>

@@ -55,6 +55,11 @@ const ICONS = {
   beads: 'M12 3a9 9 0 1 0 9 9M12 3v3M19.5 6.5l-2 2M21 12h-3M5.5 6.5l2 2M3 12h3M7 19.5l2-2M17 19.5l-2-2M12 21v-3M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   crescent: 'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5zM18 3l.7 1.8L20.5 5.5l-1.8.7L18 8l-.7-1.8L15.5 5.5l1.8-.7z',
   plus: 'M12 5v14M5 12h14',
+  chat: 'M4 5h16v11H9l-5 4zM8 9h8M8 12.5h5',
+  send: 'M3 11.5 21 3l-6.5 18-3-7.5zM21 3 11.5 13.5',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M9 9.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',
+  pencil: 'M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19zM14.5 6.5l3 3',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
 };
 // Unified icon system v1.4: one 24px grid, 1.8 stroke, round caps/joins everywhere.
 export const Icon = ({ name, size = 22 }) => (<svg className="ve-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d={ICONS[name] || ICONS.star} /></svg>);
