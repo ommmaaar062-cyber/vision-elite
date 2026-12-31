@@ -120,12 +120,12 @@ ok(mig.points === 777 && mig.settings.salawatEnabled === true && mig.settings.sa
   ok(applyRawnaqMistake(champ).title === true, 'rawnaq earned title survives later punishment');
 }
 
-// v1.8 character sections logic
+// v1.8+v1.9 character sections logic
 {
   const { CHARACTERS, CHARACTER_IDS, CHAR_LEVELS, charBandOfLevel, charLevelQuestions, charDailyQuestion,
     charStarsFor, freshChar, applyCharLevel, applyCharDaily, charBandComplete } = await import('../src/data/characters.js');
   const { readFileSync } = await import('node:fs');
-  ok(CHARACTER_IDS.length === 4 && CHAR_LEVELS === 50, 'characters: 4 sections x 50 levels');
+  ok(CHARACTER_IDS.length === 5 && CHAR_LEVELS === 50, 'characters: 5 sections x 50 levels');
   ok(charBandOfLevel(1) === 0 && charBandOfLevel(10) === 0 && charBandOfLevel(11) === 1 && charBandOfLevel(50) === 4, 'characters band mapping');
   ok(charStarsFor(5) === 3 && charStarsFor(4) === 2 && charStarsFor(3) === 1 && charStarsFor(2) === 0, 'characters stars');
   for (const cid of CHARACTER_IDS) {

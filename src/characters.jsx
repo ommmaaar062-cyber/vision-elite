@@ -5,7 +5,7 @@ import { CHARACTERS, CHAR_LEVELS, CHAR_PASS, charBandOfLevel, charLevelQuestions
 import { dayKey } from './features.js';
 import { notify } from './store.js';
 
-// أقسام الشخصيات (v1.8): بنفسج / صالح / إلياس / عمر — one generic section,
+// أقسام الشخصيات (v1.8 بنفسج/صالح/إلياس/عمر، v1.9 محمد شاهين) — one generic section,
 // 50 levels × 5 written questions, pass 3/5, hints, coins, badges, daily
 // question. Question pool lazy-loads per character (dynamic JSON import).
 const POOL_LOADERS = {
@@ -13,6 +13,7 @@ const POOL_LOADERS = {
   saleh: () => import('./data/char-saleh.json'),
   ilyas: () => import('./data/char-ilyas.json'),
   omar: () => import('./data/char-omar.json'),
+  shaheen: () => import('./data/char-shaheen.json'),
 };
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
 const HINT_COST = 5;

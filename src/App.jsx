@@ -39,7 +39,7 @@ const StatsView = lazyScreen('StatsView');
 const Admin = lazyScreen('Admin');
 const Shahinaz = lazy(() => import('./grandma.jsx').then((m) => ({ default: m.Shahinaz }))); // v1.6 lazy section + riddle bank
 const Rawnaq = lazy(() => import('./rawnaq.jsx').then((m) => ({ default: m.Rawnaq }))); // v1.7 lazy section; bank loads on entry intent
-const CharacterSection = lazy(() => import('./characters.jsx').then((m) => ({ default: m.CharacterSection }))); // v1.8 بنفسج/صالح/إلياس/عمر
+const CharacterSection = lazy(() => import('./characters.jsx').then((m) => ({ default: m.CharacterSection }))); // v1.8 بنفسج/صالح/إلياس/عمر + v1.9 محمد شاهين
 const ScreenFallback = () => (<div className="page"><section className="card" style={{ textAlign: 'center', padding: 28 }}><div className="bank-spinner" aria-hidden="true" /></section></div>);
 
 // v1.5.1: no splash/start screen — Omar asked for direct entry to Home.
@@ -216,7 +216,7 @@ export default function App() {
 
   const myNotifs = db.notifications.filter((n) => n.userId === user.id);
   const unread = myNotifs.filter((n) => !n.read).length;
-  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['shahinaz', 'grandma', T('shahinaz')], ['rawnaq', 'crown', T('rawnaq')], ['banafsaj', 'scroll', T('banafsaj')], ['saleh', 'chip', T('saleh')], ['ilyas', 'trophy', T('ilyas')], ['omar', 'chart', T('omarChar')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
+  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['shahinaz', 'grandma', T('shahinaz')], ['rawnaq', 'crown', T('rawnaq')], ['banafsaj', 'scroll', T('banafsaj')], ['saleh', 'chip', T('saleh')], ['ilyas', 'trophy', T('ilyas')], ['omar', 'chart', T('omarChar')], ['shaheen', 'book', T('shaheen')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
   if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
 
   return (
@@ -279,7 +279,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-18') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-19') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -356,8 +356,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.8.0:</b> {T('whatsNew18')}</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-18', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v1.9.0:</b> {T('whatsNew19')}</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-19', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="grid2">
       <div className="card streak-card">
         <div className="row space"><h3><span className="flame-ico"><Icon name="flame" size={26} /></span> {T('streak')}: {streak} {T('days')}</h3>

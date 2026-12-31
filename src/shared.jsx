@@ -376,4 +376,35 @@ export function OmarAvatar({ size = 96, mood = 'idle' }) {
     {mood === 'celebrate' && <path d="M98 30l1.4 3.6L103 35l-3.6 1.4L98 40l-1.4-3.6L93 35l3.6-1.4z" fill="#d4af37" />}
   </CharShell>);
 }
-export const CHARACTER_AVATARS = { banafsaj: BanafsajAvatar, saleh: SalehAvatar, ilyas: IlyasAvatar, omar: OmarAvatar };
+// محمد شاهين — respectful young man, emerald/gold, closed book with
+// geometric cover ornament, mosque-arch motif, crescent accent.
+export function ShaheenAvatar({ size = 96, mood = 'idle' }) {
+  return (<CharShell size={size} mood={mood} label="محمد شاهين" bg="#04382a" ring="#d4af37">
+    <path d="M16 118V54a44 44 0 0 1 88 0v64" fill="none" stroke="#0f9d6c" strokeWidth="3" opacity=".6" />
+    <path d="M24 118V58a36 36 0 0 1 72 0v60" fill="none" stroke="#d4af37" strokeWidth="1.8" opacity=".5" />
+    {/* crescent + star */}
+    <path d="M96 22a9 9 0 1 0 6 15 11 11 0 1 1-6-15z" fill="#d4af37" />
+    <path d="M24 26l1.2 3 3 1.2-3 1.2L24 34l-1.2-2.6-3-1.2 3-1.2z" fill="#d4af37" />
+    {/* emerald thobe with gold trim */}
+    <path d="M22 118c5-19 19-28 38-28s33 9 38 28z" fill="#065f46" />
+    <path d="M46 90h28l-14 28z" fill="#fdf6e3" />
+    <path d="M46 90l14 28 14-28" fill="none" stroke="#d4af37" strokeWidth="2.6" strokeLinejoin="round" />
+    <path d="M22 110q38-8 76 0" fill="none" stroke="#d4af37" strokeWidth="2.2" opacity=".8" />
+    {/* closed book with geometric ornament, held at side */}
+    <g transform="translate(88 92) rotate(-8)">
+      <rect x="-13" y="-16" width="26" height="32" rx="3" fill="#0b6e4f" stroke="#d4af37" strokeWidth="2.2" />
+      <rect x="-9" y="-12" width="18" height="24" rx="2" fill="none" stroke="#d4af37" strokeWidth="1.4" />
+      <path d="M0-8l6 8-6 8-6-8z" fill="none" stroke="#d4af37" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle r="2.2" fill="#d4af37" />
+    </g>
+    <ellipse cx="60" cy="60" rx="25" ry="29" fill="#f0c096" />
+    {/* white cap (taqiyah) with gold band */}
+    <path d="M36 52c1-16 11-25 24-25s23 9 24 25c-8-5-16-7-24-7s-16 2-24 7z" fill="#fdf6e3" />
+    <path d="M36 52c8-5 16-7 24-7s16 2 24 7l-1 5c-15-7-31-7-46 0z" fill="#d4af37" />
+    {/* trimmed beard */}
+    <path d="M40 72q2 17 20 17t20-17q-3 10-9 13-5 2-11 2t-11-2q-6-3-9-13z" fill="#241a12" opacity=".94" />
+    <CharFace mood={mood} browColor="#241a12" />
+    {mood === 'celebrate' && <path d="M18 52l1.4 3.6L23 57l-3.6 1.4L18 62l-1.4-3.6L13 57l3.6-1.4z" fill="#d4af37" />}
+  </CharShell>);
+}
+export const CHARACTER_AVATARS = { banafsaj: BanafsajAvatar, saleh: SalehAvatar, ilyas: IlyasAvatar, omar: OmarAvatar, shaheen: ShaheenAvatar };
