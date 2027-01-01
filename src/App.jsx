@@ -59,6 +59,7 @@ export default function App() {
   const [pendingChallenge, setPendingChallenge] = useState(null);
   const [flashCat, setFlashCat] = useState('');
   const [salawatBanner, setSalawatBanner] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false); // v3.1.1: باقي الأقسام في ملف واحد «المزيد»
   const T = (k) => t(lang, k);
   const user = db.users.find((u) => u.id === db.session) || null;
   // v1.4.1 fast entry: the 50k-question bank is a lazy chunk loaded AFTER
@@ -227,8 +228,12 @@ export default function App() {
 
   const myNotifs = db.notifications.filter((n) => n.userId === user.id);
   const unread = myNotifs.filter((n) => !n.read).length;
-  const nav = [['home', 'home', T('home')], ['kingdoms', 'map', 'خريطة الممالك'], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['social', 'users', T('social')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
-  if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
+  // v3.1.1 Omar: نقص الأزرار — الرئيسية/الممالك/العب/المنشورات برك، والباقي في «المزيد»
+  const navMain = [['home', 'home', T('home')], ['kingdoms', 'map', 'خريطة الممالك'], ['play', 'play', T('play')], ['social', 'users', T('social')]];
+  const navMore = [['stages', 'map', T('stages')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
+  if (['admin', 'moderator', 'editor'].includes(user.role)) navMore.push(['admin', 'scale', T('admin')]);
+  const moreActive = navMore.some(([v]) => v === view);
+  const navBtn = ([v, ic, label]) => <button key={v} className={view === v ? 'active' : ''} onClick={() => { setMoreOpen(false); goView(v); }}><Icon name={ic} size={18} />{label}</button>;
 
   return (
     <div className="app">
@@ -243,7 +248,10 @@ export default function App() {
           <select value={lang} onChange={(e) => setLang(e.target.value)} aria-label={T('language')}><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
         </div>
       </header>
-      <nav className="mainnav">{nav.map(([v, ic, label]) => <button key={v} className={view === v ? 'active' : ''} onClick={() => goView(v)}>{v === 'shahinaz' ? <GrandmaAvatar size={22} /> : v === 'rawnaq' ? <RawnaqAvatar size={22} /> : CHARACTER_AVATARS[v] ? (() => { const A = CHARACTER_AVATARS[v]; return <A size={22} />; })() : <Icon name={ic} size={18} />}{label}</button>)}</nav>
+      <nav className="mainnav" aria-label="التنقل الرئيسي">{navMain.map(navBtn)}
+        <button className={moreOpen || moreActive ? 'active' : ''} aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)}><Icon name="layers" size={18} />المزيد</button>
+      </nav>
+      {moreOpen && <nav className="mainnav more-nav" aria-label="المزيد">{navMore.map(navBtn)}</nav>}
       {pendingChallenge && view !== 'quiz' && (
         <div className="banner">{T('friendChallenge')}: {pendingChallenge.from} — {pendingChallenge.n} {T('questions')}
           <button className="btn gold" onClick={() => { const c = pendingChallenge; setPendingChallenge(null);
@@ -276,7 +284,7 @@ export default function App() {
         {view === 'social' && <Social {...{ T, lang, user, updateUser, say, setDb, sound, vibration: user.settings?.vibration !== false }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView: goView, user, updateUser, db, setDb, say, startQuiz }} />}
       </Suspense></main>
-      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.1.0 © {new Date().getFullYear()}</span>
+      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.1.1 © {new Date().getFullYear()}</span>
         <span dir="rtl" lang="ar">{T('officialAttribution')}</span>
         <span>{stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</span></footer>
       {salawatBanner && (<div className="salawat-banner" role="alert">
@@ -292,7 +300,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser, say }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-310') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-311') !== '1');
   const [playLevel, setPlayLevel] = useState(() => loadPlayLevel());
   const [showLevels, setShowLevels] = useState(false);
   const chooseLevel = (id) => { const l = savePlayLevel(id); setPlayLevel(l); setShowLevels(false); say(`مستوى اللعب: ${l.name} — محفوظ`); setView('kingdoms'); };
@@ -337,8 +345,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.1.0:</b> خريطة الممالك — الجدة شهيناز أولاً، بنفسج، إلياس، محمد شاهين، صالح، عمر، ورونق الأسطورية أخيراً — مع زر العب وتحديد مستوى اللعب</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-310', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.1.1:</b> خريطة الممالك — الجدة شهيناز أولاً، بنفسج، إلياس، محمد شاهين، صالح، عمر، ورونق الأسطورية أخيراً — مع زر العب وتحديد مستوى اللعب</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-311', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="card social-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
       onClick={() => setView('social')} onKeyDown={(e) => { if (e.key === 'Enter') setView('social'); }}>
       <div className="row">
