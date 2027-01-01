@@ -61,3 +61,24 @@ export const kingdomLocked = (rows, view) => {
   const r = rows.find((x) => x.view === view);
   return r ? !r.unlocked : false;
 };
+
+// v3.2 خريطة الصعود: من الأسفل (شهيناز) إلى الأعلى (رونق).
+// كل مرحلة يربحها اللاعب = خطوة واحدة في الصعود نحو المملكة التالية.
+export const ASCENT_KEY = 've-ascent-v1';
+export function ascentPosition(rows) {
+  const totalSteps = rows.reduce((s, r) => s + r.total, 0);
+  const stepsDone = rows.reduce((s, r) => s + Math.min(r.done, r.total), 0);
+  const curIdx = rows.findIndex((r) => r.current);
+  const idx = curIdx >= 0 ? curIdx : rows.length - 1;
+  const cur = rows[idx];
+  // fraction 0 (bottom) .. 1 (top): kingdom segment + progress inside it
+  const fraction = Math.min(1, (idx + (cur ? Math.min(cur.done, cur.total) / cur.total : 1)) / rows.length);
+  const next = rows[idx + 1] || null;
+  return { stepsDone, totalSteps, fraction, index: idx, current: cur, next,
+    stepsToNext: cur && !cur.complete ? cur.total - cur.done : 0 };
+}
+// 10 visible step stones per kingdom segment, filled by stage progress.
+export function segmentSteps(row, count = 10) {
+  const filled = Math.round((Math.min(row.done, row.total) / row.total) * count);
+  return Array.from({ length: count }, (_, i) => i < filled);
+}
