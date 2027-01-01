@@ -1,5 +1,6 @@
 // شخصيات VISION ELITE: 50 مرحلة × سؤال واحد مكتوب (v3.4)، الصح = نجاح.
-// محمد شاهين ظاهر في الخريطة كمملكة مغلقة في v3.4.1 — بياناته وتقدمه محفوظان هنا.
+// محمد شاهين مملكة قابلة للعب في v3.4.2: 50 مرحلة × سؤال واحد ديني/قرآني،
+// تفتح بعد إكمال مملكة إلياس كلها، وصالح بعدها. تقدمه القديم محفوظ.
 // Question pools live in char-<id>.json and are lazy-loaded per section
 // (dynamic import in characters.jsx) so entry stays fast/direct.
 import { rng, shuffle } from './rand.js';
@@ -74,7 +75,7 @@ export const CHARACTERS = {
     intro: 'خمسون مستوى في التسويق والاقتصاد: علامات عالمية، مفاهيم السوق، عملات، واقتصاد الجزائر ورواد الأعمال.',
   },
   shaheen: {
-    id: 'shaheen', closed: true, name: 'محمد شاهين', title: 'محمد شاهين والقصص الدينية', field: 'قصص دينية والقرآن الكريم وأسئلة في الدين',
+    id: 'shaheen', name: 'محمد شاهين', title: 'محمد شاهين والقصص الدينية', field: 'قصص دينية والقرآن الكريم وأسئلة في الدين',
     color: '#0f9d6c', color2: '#065f46', view: 'shaheen',
     bands: ['نور البداية', 'قصص الأنبياء', 'في رحاب القرآن', 'سيرة وصحابة', 'حافظ القصص'],
     greetings: [
@@ -89,8 +90,8 @@ export const CHARACTERS = {
     intro: 'خمسون مستوى في قصص الأنبياء والقرآن الكريم والسيرة النبوية والصحابة والعبادات والأخلاق وأسماء الله الحسنى.',
   },
 };
-export const CHARACTER_IDS = Object.keys(CHARACTERS); // كل البيانات محفوظة، حتى المغلقة
-export const OPEN_CHARACTER_IDS = CHARACTER_IDS.filter((id) => !CHARACTERS[id].closed); // v3.4.1: محمد شاهين مملكة مغلقة ظاهرة
+export const CHARACTER_IDS = Object.keys(CHARACTERS);
+export const OPEN_CHARACTER_IDS = [...CHARACTER_IDS]; // v3.4.2: الشخصيات الخمس كلها قابلة للعب (الفتح بترتيب الممالك)
 
 // Pool entries: {q,a,w[3],hint,why,type,diff 1..5}.
 // Level L draws from difficulty tier ceil(L/10); the tier pool is shuffled

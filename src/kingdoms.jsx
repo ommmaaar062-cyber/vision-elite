@@ -50,23 +50,18 @@ export function KingdomsMap({ setView, say, compact = false }) {
 
   const sel = useMemo(() => rows.find((r) => r.id === selected) || rows[0], [rows, selected]);
   const selIndex = rows.findIndex((r) => r.id === sel.id);
-  const prev = [...rows.slice(0, selIndex)].reverse().find((x) => !x.closed) || null;
+  const prev = selIndex > 0 ? rows[selIndex - 1] : null;
   const doneKingdoms = rows.filter((r) => r.complete).length;
   // climber coordinates from (possibly animating) step count
   const climbRows = rows.map((r) => ({ ...r }));
   let left = climb;
-  for (const r of climbRows) { if (r.closed) { r.done = 0; continue; } r.done = Math.max(0, Math.min(r.total, left)); left -= r.done; }
+  for (const r of climbRows) { r.done = Math.max(0, Math.min(r.total, left)); left -= r.done; }
   const climbPos = ascentPosition(climbRows.map((r, i) => ({ ...r, current: i === ascent.index })));
   const climberTop = 94 - climbPos.fraction * 88;
   const climberLeft = 50 + Math.sin(climbPos.fraction * Math.PI * 6) * 20;
 
   const pick = (r) => {
     setSelected(r.id);
-    if (r.closed) {
-      setShake(r.id); setTimeout(() => setShake(''), 500);
-      say(`مملكة ${r.name} مغلقة — ما تقدرش تدخل ولا تلعب فيها حالياً، كمّل الصعود إلى مملكة صالح`);
-      return;
-    }
     if (!r.unlocked) {
       setShake(r.id); setTimeout(() => setShake(''), 500);
       const i = rows.findIndex((x) => x.id === r.id);
@@ -88,7 +83,7 @@ export function KingdomsMap({ setView, say, compact = false }) {
           <h2><span className="cat-ico small-ico"><Icon name="map" size={20} /></span> خريطة الصعود — الممالك</h2>
           <p className="muted">اصعد من الأسفل إلى الأعلى: ابدأ في قرية <b>الجدة شهيناز</b> (سهل)، وكل مرحلة تربحها تمشي بها <b>خطوة</b> نحو المملكة التالية، حتى قلعة <b>رونق الديكتاتورية الأسطورية</b> في القمة. ما تقدرش تصعد للمملكة الموالية قبل ما تكمل مراحل الحالية كلها.</p>
         </div>
-        <span className="pill gold">{doneKingdoms} / {rows.filter((r) => !r.closed).length} ممالك مكتملة</span>
+        <span className="pill gold">{doneKingdoms} / {rows.length} ممالك مكتملة</span>
       </div>
       <div className="ascent-status card">
         <span className="pill gold"><Icon name="play" size={14} /> خطوات الصعود: {ascent.stepsDone} / {ascent.totalSteps}</span>
@@ -116,14 +111,14 @@ export function KingdomsMap({ setView, say, compact = false }) {
           <div key={r.id} className={`kingdom-node ascent-node side-${i % 2 ? 'l' : 'r'} ${r.unlocked ? 'open' : 'locked'} ${r.current ? 'current' : ''} ${r.complete ? 'complete' : ''} ${selected === r.id ? 'selected' : ''} ${shake === r.id ? 'shake' : ''}`}
             style={{ '--k': r.color, '--k2': r.color2, top: topOf(i, rows.length) + '%' }}>
             <button type="button" role="listitem" className="kingdom-castle" onClick={() => pick(r)}
-              aria-label={`${r.kingdom} — ${r.closed ? 'مملكة مغلقة' : r.difficulty + (r.unlocked ? '' : ' — مغلقة فوقك')}`}>
+              aria-label={`${r.kingdom} — ${r.difficulty + (r.unlocked ? '' : ' — مغلقة فوقك')}`}>
               <span className="kingdom-avatar"><KingdomAvatar id={r.id} size={compact ? 52 : 64} mood={r.complete ? 'celebrate' : 'happy'} /></span>
               <span className="kingdom-flag"><Icon name={r.complete ? 'check' : r.unlocked ? 'crown' : 'lock'} size={16} /></span>
               <span className="kingdom-num">{r.level}</span>
             </button>
             <button type="button" className="kingdom-label" onClick={() => pick(r)}>
               <b>{r.kingdom}</b>
-              <small>{r.closed ? 'مملكة مغلقة' : `${r.difficulty} · خطوات ${r.done}/${r.total}${r.complete ? ' · مكتملة' : r.unlocked ? '' : ' · مغلقة'}`}</small>
+              <small>{`${r.difficulty} · خطوات ${r.done}/${r.total}${r.complete ? ' · مكتملة' : r.unlocked ? '' : ' · مغلقة'}`}</small>
               <span className="kingdom-bar"><i style={{ width: r.pct + '%' }} /></span>
             </button>
           </div>
@@ -146,9 +141,9 @@ export function KingdomsMap({ setView, say, compact = false }) {
             <div className="row wrap">
               <span className="pill gold">المملكة {sel.level} / {rows.length}</span>
               <span className="pill">الصعوبة: {sel.difficulty}</span>
-              {!sel.closed && <span className="pill">خطوات {sel.done} / {sel.total} ({sel.pct}%)</span>}
+              <span className="pill">خطوات {sel.done} / {sel.total} ({sel.pct}%)</span>
               {sel.complete && <span className="pill gold"><Icon name="check" size={14} /> مملكة مكتملة</span>}
-              {sel.closed ? <span className="pill danger"><Icon name="lock" size={14} /> مملكة مغلقة</span> : !sel.unlocked && <span className="pill danger"><Icon name="lock" size={14} /> مغلقة فوقك</span>}
+              {!sel.unlocked && <span className="pill danger"><Icon name="lock" size={14} /> مغلقة فوقك</span>}
             </div>
           </div>
         </div>
@@ -159,11 +154,10 @@ export function KingdomsMap({ setView, say, compact = false }) {
         <p>{sel.rule}. كل مرحلة فيها سؤال واحد، وكل مرحلة تربحها تمشي خطوة في الصعود.</p>
         {sel.id === 'shahinaz' && <p className="muted">أحجيات الجدة شهيناز هي بداية الصعود في الأسفل: ألغاز سهلة تصعد حتى تحدي الجدة النهائي، مع أحجية كل يوم.</p>}
         {sel.id === 'rawnaq' && <p className="muted">القمة وآخر مملكة وأصعبها: قانون رونق الحديدي، خطأ واحد يعيدك إلى نقطة الصفر.</p>}
-        {sel.closed && <p className="bad">هذي مملكة مغلقة حالياً: تشوفها في الخريطة بصح ما تدخلش وما تلعبش فيها، والصعود يكمل عادي إلى مملكة صالح بعد إلياس.</p>}
-        {!sel.closed && !sel.unlocked && prev && <p className="bad">باش تصعد إلى {sel.kingdom}، كمّل خطوات {prev.kingdom} كلها أولاً: {prev.done}/{prev.total}.</p>}
+        {!sel.unlocked && prev && <p className="bad">باش تصعد إلى {sel.kingdom}، كمّل خطوات {prev.kingdom} كلها أولاً: {prev.done}/{prev.total}.</p>}
         <div className="row wrap">
-          <button className="btn gold big" disabled={traveling === sel.id || sel.closed} onClick={() => travel(sel)}>
-            {sel.closed ? <><Icon name="lock" size={16} /> مملكة مغلقة</> : sel.unlocked ? (traveling === sel.id ? 'راك صاعد…' : `اصعد إلى مملكة ${sel.name}`) : <><Icon name="lock" size={16} /> مغلقة — كمّل المملكة السابقة</>}
+          <button className="btn gold big" disabled={traveling === sel.id} onClick={() => travel(sel)}>
+            {sel.unlocked ? (traveling === sel.id ? 'راك صاعد…' : `اصعد إلى مملكة ${sel.name}`) : <><Icon name="lock" size={16} /> مغلقة — كمّل المملكة السابقة</>}
           </button>
           {prev && !prev.complete && <button className="btn" onClick={() => travel(prev)}>ارجع إلى {prev.kingdom}</button>}
         </div>

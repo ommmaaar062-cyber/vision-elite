@@ -7,7 +7,7 @@ import { dayKey } from './features.js';
 import { notify } from './store.js';
 import { KingdomInnerMap } from './kingdom-inner.jsx';
 
-// أقسام الشخصيات المفتوحة (بنفسج/إلياس/صالح/عمر؛ محمد شاهين مملكة مغلقة ظاهرة v3.4.1) —
+// أقسام الشخصيات (بنفسج/إلياس/محمد شاهين/صالح/عمر؛ محمد شاهين يفتح بعد إلياس v3.4.2) —
 // 50 مرحلة × سؤال واحد مكتوب، الصح = نجاح، hints, coins, badges, daily
 // question. Question pool lazy-loads per character (dynamic JSON import).
 const POOL_LOADERS = {

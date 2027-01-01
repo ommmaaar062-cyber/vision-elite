@@ -125,7 +125,7 @@ ok(mig.points === 777 && mig.settings.salawatEnabled === true && mig.settings.sa
   const { CHARACTERS, CHARACTER_IDS, OPEN_CHARACTER_IDS, CHAR_LEVELS, charBandOfLevel, charLevelQuestions, charDailyQuestion,
     charStarsFor, freshChar, applyCharLevel, applyCharDaily, charBandComplete } = await import('../src/data/characters.js');
   const { readFileSync } = await import('node:fs');
-  ok(CHARACTER_IDS.length === 5 && OPEN_CHARACTER_IDS.length === 4 && !OPEN_CHARACTER_IDS.includes('shaheen') && CHARACTERS.shaheen.closed === true && CHAR_LEVELS === 50, 'characters: shaheen closed but data preserved, 4 open x 50 stages');
+  ok(CHARACTER_IDS.length === 5 && OPEN_CHARACTER_IDS.length === 5 && OPEN_CHARACTER_IDS.includes('shaheen') && !CHARACTERS.shaheen.closed && CHAR_LEVELS === 50, 'characters: shaheen playable, 5 characters x 50 stages x 1 question');
   ok(charBandOfLevel(1) === 0 && charBandOfLevel(10) === 0 && charBandOfLevel(11) === 1 && charBandOfLevel(50) === 4, 'characters band mapping');
   ok(charStarsFor(1) === 3 && charStarsFor(0) === 0, 'characters stars: 1 correct = pass');
   for (const cid of CHARACTER_IDS) {

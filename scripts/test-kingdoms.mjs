@@ -1,9 +1,9 @@
 import assert from 'node:assert';
 import { KINGDOMS, kingdomState, loadKingdoms, kingdomLocked } from '../src/kingdoms.js';
 
-assert.deepEqual(KINGDOMS.map(k=>k.id), ['shahinaz','banafsaj','ilyas','shaheen','saleh','omar','rawnaq'], 'v3.4.1 order: shaheen restored visible closed between ilyas and saleh');
-assert.equal(KINGDOMS[3].closed, true); assert.equal(KINGDOMS[3].level, 4); assert.equal(KINGDOMS.at(-1).level, 7);
-assert.ok(KINGDOMS.filter(k=>!k.closed).every(k=>k.rule.includes('سؤال واحد')), 'every playable kingdom stage = 1 question');
+assert.deepEqual(KINGDOMS.map(k=>k.id), ['shahinaz','banafsaj','ilyas','shaheen','saleh','omar','rawnaq'], 'v3.4.2 order: shaheen playable between ilyas and saleh');
+assert.equal(KINGDOMS[3].closed, undefined); assert.equal(KINGDOMS[3].total, 50); assert.equal(KINGDOMS[3].level, 4); assert.equal(KINGDOMS.at(-1).level, 7);
+assert.ok(KINGDOMS.every(k=>k.rule.includes('سؤال واحد')), 'every kingdom stage = 1 question');
 assert.equal(KINGDOMS[0].difficulty.includes('سهل'), true);
 assert.equal(KINGDOMS.at(-1).difficulty, 'أسطوري ديكتاتوري');
 const lv=(n,best=1)=>Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,{best}]));
@@ -26,13 +26,19 @@ const store={d:{'ve-rawnaq-v1':JSON.stringify({stage:0,bestStage:0}),'ve-kingdom
 r=loadKingdoms(store);
 assert.equal(kingdomLocked(r,'rawnaq'),false);
 assert.equal(kingdomLocked(r,'banafsaj'),true);
-// closed shaheen: visible but never unlocked, and does not block saleh
-r=kingdomState({shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},shaheen:{unlocked:50,levels:lv(50)}}, ['shaheen']);
-assert.equal(r[3].closed,true); assert.equal(r[3].unlocked,false); assert.equal(r[3].current,false);
-assert.equal(r[4].unlocked,true, 'saleh opens after ilyas, skipping closed shaheen'); assert.equal(r[4].current,true);
-assert.equal(kingdomLocked(r,'shaheen'),true);
+// shaheen: locked until ilyas complete; saleh locked until shaheen complete
+r=kingdomState({shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(49)}});
+assert.equal(r[3].unlocked,false, 'shaheen locked before ilyas complete'); assert.equal(kingdomLocked(r,'shaheen'),true);
+r=kingdomState({shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)}});
+assert.equal(r[3].unlocked,true, 'shaheen opens after ilyas complete'); assert.equal(r[3].current,true);
+assert.equal(r[4].unlocked,false, 'saleh locked until shaheen complete'); assert.equal(kingdomLocked(r,'saleh'),true);
+r=kingdomState({shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},shaheen:{levels:lv(50)}});
+assert.equal(r[3].complete,true); assert.equal(r[4].unlocked,true, 'saleh opens after shaheen complete'); assert.equal(r[4].current,true);
+// grandfather: old shaheen progress stays unlocked
+r=kingdomState({shaheen:{levels:lv(3)}});
+assert.equal(r[3].unlocked,true, 'old shaheen progress preserved/unlocked');
 // complete chain to rawnaq
-const full={shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},saleh:{levels:lv(50)},omar:{levels:lv(50)}};
+const full={shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},shaheen:{levels:lv(50)},saleh:{levels:lv(50)},omar:{levels:lv(50)}};
 r=kingdomState(full);
 assert.equal(r.at(-1).unlocked,true); assert.equal(r.at(-1).current,true);
 console.log('test-kingdoms OK');
@@ -49,7 +55,7 @@ console.log('test-play-level OK');
 // v3.2 ascent: bottom->top, each win = one step
 import { ascentPosition, segmentSteps } from '../src/kingdoms.js';
 let a = ascentPosition(kingdomState({}));
-assert.equal(a.stepsDone, 0); assert.equal(a.totalSteps, 400); assert.equal(a.index, 0);
+assert.equal(a.stepsDone, 0); assert.equal(a.totalSteps, 450); assert.equal(a.index, 0);
 assert.ok(a.fraction >= 0 && a.fraction < 1/7);
 a = ascentPosition(kingdomState({ shahinaz: { levels: lv(50) } }));
 assert.equal(a.stepsDone, 50); assert.equal(a.stepsToNext, 50);
