@@ -1,5 +1,5 @@
 // شخصيات VISION ELITE: 50 مرحلة × سؤال واحد مكتوب (v3.4)، الصح = نجاح.
-// محمد شاهين مغلق ومخفي من الخريطة في v3.4 — بياناته وتقدمه محفوظان هنا.
+// محمد شاهين ظاهر في الخريطة كمملكة مغلقة في v3.4.1 — بياناته وتقدمه محفوظان هنا.
 // Question pools live in char-<id>.json and are lazy-loaded per section
 // (dynamic import in characters.jsx) so entry stays fast/direct.
 import { rng, shuffle } from './rand.js';
@@ -90,7 +90,7 @@ export const CHARACTERS = {
   },
 };
 export const CHARACTER_IDS = Object.keys(CHARACTERS); // كل البيانات محفوظة، حتى المغلقة
-export const OPEN_CHARACTER_IDS = CHARACTER_IDS.filter((id) => !CHARACTERS[id].closed); // v3.4: محمد شاهين مغلق
+export const OPEN_CHARACTER_IDS = CHARACTER_IDS.filter((id) => !CHARACTERS[id].closed); // v3.4.1: محمد شاهين مملكة مغلقة ظاهرة
 
 // Pool entries: {q,a,w[3],hint,why,type,diff 1..5}.
 // Level L draws from difficulty tier ceil(L/10); the tier pool is shuffled

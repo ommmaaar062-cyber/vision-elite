@@ -5,7 +5,7 @@ import { t, loadLang } from './i18n.js';
 import { loadDb, saveDb, notify } from './store.js';
 import { dayKey, lastNDays, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, freshLifelines, SALAWAT_TEXT, salawatDue, nextSalawatAt, DHIKR_PRESETS } from './features.js'; // v1.4.3: lastNDays/nextSalawatAt/DHIKR_PRESETS were dropped in the v1.4.2 split — Home threw after splash (blue screen)
 import { BADGES, Icon, Logo, beep, buzz, AvatarView, GrandmaAvatar, RawnaqAvatar, CHARACTER_AVATARS, seedFromStr, pickQuestions, EMPTY_BANK, BankLoading } from './shared.jsx';
-import { CHARACTERS, OPEN_CHARACTER_IDS } from './data/characters.js'; // v3.4 محمد شاهين مغلق ومخفي، بياناته محفوظة
+import { CHARACTERS, OPEN_CHARACTER_IDS } from './data/characters.js'; // v3.4.1 محمد شاهين ظاهر في الخريطة كمملكة مغلقة، بياناته محفوظة
 import { KingdomsMap } from './kingdoms.jsx'; // v3.0 خريطة الممالك
 import { loadKingdoms, kingdomLocked } from './kingdoms.js';
 import { PLAY_LEVELS, loadPlayLevel, savePlayLevel } from './play-level.js';
@@ -116,8 +116,8 @@ export default function App() {
   const [, setLangTick] = useState(0);
   useEffect(() => { if (lang !== 'ar') loadLang(lang).then(() => setLangTick((n) => n + 1)); }, [lang]); // fr/en strings lazy
   const BANK_VIEWS = ['stages', 'play', 'categories', 'review', 'flashcards', 'search', 'admin', 'assistant', 'profile', 'rawnaq'];
-  const goView = (v) => { // v3.4: محمد شاهين مغلق، ومملكة مقفلة ما تتفتحش قبل إكمال السابقة
-    if (v === 'shaheen') { say('مملكة محمد شاهين مغلقة حالياً'); setView('kingdoms'); return; }
+  const goView = (v) => { // v3.4.1: محمد شاهين مملكة مغلقة ظاهرة، ما تتدخلش وما تتلعبش
+    if (v === 'shaheen') { say('مملكة محمد شاهين مغلقة — ما تقدرش تدخل ولا تلعب فيها حالياً'); setView('kingdoms'); return; }
     if (kingdomLocked(loadKingdoms(), v)) { say('هذي المملكة مغلقة — كمّل مراحل المملكة السابقة كلها في خريطة الممالك أولاً'); setView('kingdoms'); return; }
     if (BANK_VIEWS.includes(v)) loadBank(); setView(v); };
   useEffect(() => { // v1.4 salawat reminder: fires while app is open, deferred during a quiz
@@ -285,7 +285,7 @@ export default function App() {
         {view === 'social' && <Social {...{ T, lang, user, updateUser, say, setDb, sound, vibration: user.settings?.vibration !== false }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView: goView, user, updateUser, db, setDb, say, startQuiz }} />}
       </Suspense></main>
-      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.4.0 © {new Date().getFullYear()}</span>
+      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.4.1 © {new Date().getFullYear()}</span>
         <span dir="rtl" lang="ar">{T('officialAttribution')}</span>
         <span>{stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</span></footer>
       {salawatBanner && (<div className="salawat-banner" role="alert">
@@ -301,7 +301,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser, say }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-340') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-341') !== '1');
   const [playLevel, setPlayLevel] = useState(() => loadPlayLevel());
   const [showLevels, setShowLevels] = useState(false);
   const chooseLevel = (id) => { const l = savePlayLevel(id); setPlayLevel(l); setShowLevels(false); say(`مستوى اللعب: ${l.name} — محفوظ`); setView('kingdoms'); };
@@ -346,8 +346,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.4.0:</b> كل مرحلة فيها سؤال واحد برك في كل الممالك، مملكة محمد شاهين مغلقة، وداخل كل مملكة خريطة واقعية حسب طبيعة شخصيتها</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-340', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.4.1:</b> رجعت مملكة محمد شاهين للخريطة كمملكة مغلقة بقفل — تشوفها بصح ما تدخلش وما تلعبش فيها، وكل مرحلة فيها سؤال واحد</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-341', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="card social-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
       onClick={() => setView('social')} onKeyDown={(e) => { if (e.key === 'Enter') setView('social'); }}>
       <div className="row">
