@@ -7,14 +7,14 @@ import { rng, shuffle } from './rand.js';
 
 export const RAWNAQ_KEY = 've-rawnaq-v1';
 export const RAWNAQ_STAGES = 100;
-export const RAWNAQ_QUESTIONS = 20; // exactly 20 per stage, all must be correct
+export const RAWNAQ_QUESTIONS = 1; // v3.4: سؤال واحد أسطوري في كل مرحلة، وخطأ واحد = نقطة الصفر
 export const RAWNAQ_TITLE = 'الناجي من ديكتاتورية رونق';
 export const RAWNAQ_ANGRY = 'ماذا؟! لقد خالفت قوانين مملكتي! عُد إلى نقطة الصفر وابدأ من جديد!';
 export const RAWNAQ_SUCCESS = 'أحسنت! لقد نجوت من اختبار مملكتي، لكن تذكّر أن المرحلة القادمة لن تكون سهلة!';
 export const RAWNAQ_LAWS = [
   { title: 'القانون الأول: ممنوع الخطأ', lines: [
-    'كل مرحلة تحتوي على 20 سؤالاً، وكل سؤال بأربعة خيارات مكتوبة.',
-    'يجب الإجابة بشكل صحيح عن جميع الأسئلة العشرين.',
+    'كل مرحلة تحتوي على سؤال واحد أسطوري، بأربعة خيارات مكتوبة.',
+    'يجب الإجابة بشكل صحيح عن سؤال المرحلة الوحيد.',
     'عند ارتكاب خطأ واحد فقط، تخسر التحدي فوراً وتُعاد إلى المرحلة صفر.',
     'تُصفَّر نقاط تقدمك الخاصة بقسم رونق، ويجب إعادة التحديات من البداية.',
   ] },
@@ -28,7 +28,7 @@ export const RAWNAQ_LAWS = [
     'وعند النجاح تعترف بنجاتك… وتحذّرك أن المرحلة القادمة لن تكون سهلة.',
   ] },
   { title: 'القانون الرابع: التحدي النهائي', lines: [
-    '100 مرحلة متتالية تزداد صعوبتها تدريجياً، تُكملها دون أي خطأ.',
+    '100 مرحلة متتالية، سؤال واحد في كل مرحلة، تزداد صعوبتها تدريجياً وتُكملها دون أي خطأ.',
     'عند إكمال المرحلة 100 تحصل على لقب: الناجي من ديكتاتورية رونق.',
   ] },
 ];
@@ -69,9 +69,8 @@ export function applyRawnaqPerfectStage(p, stage) {
 const hashStr = (s) => { let h = 2166136261; const str = String(s); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 // Deterministic stable set per stage from the main bank: pool sorted by
-// difficulty (then a stable id hash so categories mix), stage s slices its
-// 20 questions at its percentile — stage 1 easiest, stage 100 hardest,
-// difficulty never decreases across stages, no repeats within a stage.
+// difficulty (then a stable id hash so categories mix), stage s takes its
+// single question at its percentile — stage 1 easiest, stage 100 hardest.
 export function rawnaqStageQuestions(bank, stage, lang = 'ar') {
   const all = (bank || []).filter((q) => q && Array.isArray(q.options) && q.options.length === 4);
   let pool = all.filter((q) => (q.lang || 'ar') === lang);

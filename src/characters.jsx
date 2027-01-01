@@ -7,8 +7,8 @@ import { dayKey } from './features.js';
 import { notify } from './store.js';
 import { KingdomInnerMap } from './kingdom-inner.jsx';
 
-// أقسام الشخصيات (v1.8 بنفسج/صالح/إلياس/عمر، v1.9 محمد شاهين) — one generic section,
-// 50 levels × 5 written questions, pass 3/5, hints, coins, badges, daily
+// أقسام الشخصيات المفتوحة (بنفسج/إلياس/صالح/عمر؛ محمد شاهين مغلق v3.4) —
+// 50 مرحلة × سؤال واحد مكتوب، الصح = نجاح، hints, coins, badges, daily
 // question. Question pool lazy-loads per character (dynamic JSON import).
 const POOL_LOADERS = {
   banafsaj: () => import('./data/char-banafsaj.json'),
@@ -49,7 +49,7 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
   function startLevel(level) {
     setSession({ kind: 'level', level, questions: charLevelQuestions(pool, charId, level, loadPlayLevel().shift), idx: 0, attempts: 0,
       picked: -1, state: 'ask', hintShown: false, correctCount: 0, coinsEarned: 0,
-      speech: `المستوى ${level} — ${meta.bands[charBandOfLevel(level)]}. ركّز مليح!`, mood: 'idle' });
+      speech: `المرحلة ${level} — ${meta.bands[charBandOfLevel(level)]}. سؤال واحد برك، ركّز مليح!`, mood: 'idle' });
     setMode('play');
   }
   function startDaily() {
@@ -108,7 +108,7 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
     const s = session;
     const text = s.kind === 'daily'
       ? `جاوبت على ${meta.dailyLabel} مع ${meta.name} في VISION ELITE! سلسلة ${prog.daily.streak} يوم`
-      : `كملت المستوى ${s.level} في قسم «${meta.title}» (${s.correctCount}/5) في VISION ELITE!`;
+      : `كملت المرحلة ${s.level} في قسم «${meta.title}» بسؤال واحد صحيح في VISION ELITE!`;
     try { if (navigator.share) await navigator.share({ title: meta.title, text });
       else { await navigator.clipboard.writeText(text); say('نُسخت النتيجة، شاركها مع صحابك'); } } catch {}
   }
@@ -216,8 +216,8 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
     </section>}
     <KingdomInnerMap kingdomId={charId} total={CHAR_LEVELS} bands={meta.bands}
       currentLevel={Math.min(prog.unlocked, CHAR_LEVELS)} badgeBands={prog.badges}
-      levelState={(level) => { const rec = prog.levels[level]; return { locked: level > prog.unlocked, done: (rec?.best || 0) >= CHAR_PASS, stars: rec?.stars || 0, sub: level > prog.unlocked ? 'مغلقة' : rec ? `${rec.best}/5` : '5 أسئلة' }; }}
+      levelState={(level) => { const rec = prog.levels[level]; return { locked: level > prog.unlocked, done: (rec?.best || 0) >= CHAR_PASS, stars: rec?.stars || 0, sub: level > prog.unlocked ? 'مغلقة' : (rec?.best || 0) >= CHAR_PASS ? 'سؤال صحيح' : 'سؤال واحد' }; }}
       onPlay={startLevel} />
-    <p className="muted small center">أنجز {CHAR_PASS} إجابات صحيحة على الأقل من 5 لفتح المستوى الموالي. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مستويات كاملة تمنحك وساماً و50 عملة، وإكمال المستوى {CHAR_LEVELS} يمنحك لقب «{meta.badgeTitle}».</p>
+    <p className="muted small center">كل مرحلة فيها سؤال واحد: جاوب صح تفتح المرحلة الموالية وتمشي خطوة في خريطة المملكة. كي تغلط يتبدل السؤال بسؤال جديد. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مراحل كاملة تمنحك وساماً و50 عملة، وإكمال المرحلة {CHAR_LEVELS} يمنحك لقب «{meta.badgeTitle}».</p>
   </div>);
 }

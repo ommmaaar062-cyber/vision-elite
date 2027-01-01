@@ -1,5 +1,5 @@
-// شخصيات VISION ELITE (v1.8 بنفسج/صالح/إلياس/عمر، v1.9 محمد شاهين دين وقرآن). Each section: 50 levels × 5 written
-// knowledge questions, pass 3/5, progressive unlock, own progress key.
+// شخصيات VISION ELITE: 50 مرحلة × سؤال واحد مكتوب (v3.4)، الصح = نجاح.
+// محمد شاهين مغلق ومخفي من الخريطة في v3.4 — بياناته وتقدمه محفوظان هنا.
 // Question pools live in char-<id>.json and are lazy-loaded per section
 // (dynamic import in characters.jsx) so entry stays fast/direct.
 import { rng, shuffle } from './rand.js';
@@ -7,9 +7,9 @@ import { rng, shuffle } from './rand.js';
 export const seedFromStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
 export const CHAR_LEVELS = 50;
-export const CHAR_PER_LEVEL = 5;
-export const CHAR_PASS = 3;
-export const charStarsFor = (correct) => (correct >= 5 ? 3 : correct >= 4 ? 2 : correct >= CHAR_PASS ? 1 : 0);
+export const CHAR_PER_LEVEL = 1; // v3.4: سؤال واحد في كل مرحلة
+export const CHAR_PASS = 1;
+export const charStarsFor = (correct) => (correct >= CHAR_PASS ? 3 : 0);
 export const charBandOfLevel = (level) => Math.min(4, Math.floor((level - 1) / 10)); // 5 bands × 10
 
 export const CHARACTERS = {
@@ -74,7 +74,7 @@ export const CHARACTERS = {
     intro: 'خمسون مستوى في التسويق والاقتصاد: علامات عالمية، مفاهيم السوق، عملات، واقتصاد الجزائر ورواد الأعمال.',
   },
   shaheen: {
-    id: 'shaheen', name: 'محمد شاهين', title: 'محمد شاهين والقصص الدينية', field: 'قصص دينية والقرآن الكريم وأسئلة في الدين',
+    id: 'shaheen', closed: true, name: 'محمد شاهين', title: 'محمد شاهين والقصص الدينية', field: 'قصص دينية والقرآن الكريم وأسئلة في الدين',
     color: '#0f9d6c', color2: '#065f46', view: 'shaheen',
     bands: ['نور البداية', 'قصص الأنبياء', 'في رحاب القرآن', 'سيرة وصحابة', 'حافظ القصص'],
     greetings: [
@@ -89,7 +89,8 @@ export const CHARACTERS = {
     intro: 'خمسون مستوى في قصص الأنبياء والقرآن الكريم والسيرة النبوية والصحابة والعبادات والأخلاق وأسماء الله الحسنى.',
   },
 };
-export const CHARACTER_IDS = Object.keys(CHARACTERS);
+export const CHARACTER_IDS = Object.keys(CHARACTERS); // كل البيانات محفوظة، حتى المغلقة
+export const OPEN_CHARACTER_IDS = CHARACTER_IDS.filter((id) => !CHARACTERS[id].closed); // v3.4: محمد شاهين مغلق
 
 // Pool entries: {q,a,w[3],hint,why,type,diff 1..5}.
 // Level L draws from difficulty tier ceil(L/10); the tier pool is shuffled

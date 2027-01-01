@@ -10,7 +10,7 @@ import { notify } from './store.js';
 import { KingdomInnerMap } from './kingdom-inner.jsx';
 
 // مملكة رونق الديكتاتورية (v1.7) — قانون رونق الحديدي – نظام العقوبات.
-// 100 stages × 20 questions, ALL must be correct. One mistake = immediate
+// 100 stages × 1 legendary question (v3.4). One mistake = immediate
 // loss, back to stage zero, section points zeroed. No second chance, no
 // hints/lifelines, no skipping. Progress is fully independent (own key).
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
@@ -42,7 +42,7 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
     if (questions.length < RAWNAQ_QUESTIONS) { say('تعذّر تجهيز أسئلة المرحلة، حاول مجدداً'); loadBank(); return; }
     persist({ ...prog, attempts: (prog.attempts || 0) + 1 });
     setSession({ stage, questions, idx: 0, picked: -1, state: 'ask', mood: 'stern',
-      speech: `المرحلة ${stage} من ${RAWNAQ_STAGES}. عشرون سؤالاً، وخطأ واحد يعني نقطة الصفر.` });
+      speech: `المرحلة ${stage} من ${RAWNAQ_STAGES}. سؤال واحد أسطوري، وخطأ واحد يعني نقطة الصفر.` });
     setMode('play');
   }
 
@@ -68,7 +68,7 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
         speech: STERN_LINES[(s.idx + 1 + s.stage) % STERN_LINES.length] });
       return;
     }
-    // 20/20 perfect — the only way forward in Rawnaq's kingdom.
+    // السؤال الوحيد صحيح — الطريق الوحيد للتقدم في مملكة رونق.
     const done = applyRawnaqPerfectStage(prog, s.stage);
     persist(done);
     beep(true, sound); buzz([60, 40, 60, 40, 120], vibration);
@@ -80,7 +80,7 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
     setMode(s.stage === RAWNAQ_STAGES ? 'champion' : 'success');
   }
   async function shareTitle() {
-    const text = `أنا «${RAWNAQ_TITLE}»! أكملت 100 مرحلة × 20 سؤالاً دون أي خطأ في مملكة رونق الديكتاتورية — VISION ELITE`;
+    const text = `أنا «${RAWNAQ_TITLE}»! أكملت 100 مرحلة × سؤال واحد دون أي خطأ في مملكة رونق الديكتاتورية — VISION ELITE`;
     try { if (navigator.share) await navigator.share({ title: RAWNAQ_TITLE, text });
       else { await navigator.clipboard.writeText(text); say('نُسخ اللقب، شاركه مع من يجرؤ'); } } catch {}
   }
@@ -94,7 +94,7 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
         <h2>مملكة رونق الديكتاتورية</h2>
         <div className="speech-bubble rawnaq-bubble">{session && mode !== 'kingdom' && session.speech
           ? session.speech
-          : 'أنا رونق، حاكمة هذه المملكة. قانوني حديدي: عشرون سؤالاً في كل مرحلة، وخطأ واحد يعيدك إلى نقطة الصفر. هل تجرؤ؟'}</div>
+          : 'أنا رونق، حاكمة هذه المملكة. قانوني حديدي: سؤال واحد أسطوري في كل مرحلة، وخطأ واحد يعيدك إلى نقطة الصفر. هل تجرؤ؟'}</div>
         <div className="row wrap">
           <span className="pill gold"><Icon name="crown" size={15} /> {prog.stage >= RAWNAQ_STAGES ? 'أكملت المملكة' : prog.stage === 0 ? 'أنت عند نقطة الصفر' : `أنجزت ${prog.stage} / ${RAWNAQ_STAGES} مرحلة`}</span>
           <span className="pill">نقاط رونق: {prog.points}</span>
@@ -111,7 +111,7 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
       <section className="card rawnaq-confirm">
         <h3><Icon name="shield" /> تحذير قبل دخول المرحلة {session.stage}</h3>
         <ul className="rawnaq-law-lines">
-          <li>20 سؤالاً بأربعة خيارات مكتوبة، ويجب أن تكون إجاباتك كلها صحيحة.</li>
+          <li>سؤال واحد أسطوري بأربعة خيارات مكتوبة، ويجب أن تكون إجابتك صحيحة.</li>
           <li>خطأ واحد فقط = خسارة فورية، عودة إلى المرحلة صفر، وتصفير نقاط رونق.</li>
           <li>لا فرصة ثانية، لا تلميحات، لا مساعدات، لا تجاوز للأسئلة.</li>
           <li>تقدمك في بقية أقسام VISION ELITE لا يتأثر أبداً بعقوبات رونق.</li>
@@ -187,7 +187,7 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
         <div className="speech-bubble center-bubble rawnaq-bubble">{RAWNAQ_SUCCESS}</div>
         {champion ? (<>
           <p className="rawnaq-title-badge"><Icon name="crown" size={26} /> {RAWNAQ_TITLE}</p>
-          <p>أكملت 100 مرحلة متتالية × 20 سؤالاً دون أي خطأ. حتى رونق تعترف بك.</p>
+          <p>أكملت 100 مرحلة متتالية × سؤال واحد دون أي خطأ. حتى رونق تعترف بك.</p>
         </>) : <p className="big-points">{RAWNAQ_QUESTIONS} / {RAWNAQ_QUESTIONS}</p>}
         <p>أنجزت المرحلة {session.stage} كاملة دون خطأ وربحت <b className="gold-text">{session.earned} نقطة رونق</b>
           {' '}· رصيدك {prog.points} نقطة · تقدمك {prog.stage} / {RAWNAQ_STAGES}</p>
@@ -226,7 +226,7 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
       bands={['بوابة نقطة الصفر', 'أسوار الخوف', 'أبراج المراقبة', 'قاعة القانون الحديدي', 'ساحة العقوبات', 'ممرات القلعة', 'زنزانات الخطأ', 'أبواب العرش', 'حرس رونق', 'عرش الديكتاتورية']}
       currentLevel={prog.stage >= RAWNAQ_STAGES ? RAWNAQ_STAGES : nextStage}
       playDisabled={!bankReady}
-      levelState={(stage) => { const done = stage <= prog.stage; const cur = stage === nextStage && prog.stage < RAWNAQ_STAGES; return { locked: !done && !cur, done, sub: done ? 'نجوت منها' : cur ? '20 · بلا خطأ' : 'مغلقة' }; }}
+      levelState={(stage) => { const done = stage <= prog.stage; const cur = stage === nextStage && prog.stage < RAWNAQ_STAGES; return { locked: !done && !cur, done, sub: done ? 'نجوت منها' : cur ? 'سؤال · بلا خطأ' : 'مغلقة' }; }}
       onPlay={askStart} />
   </div>);
 }

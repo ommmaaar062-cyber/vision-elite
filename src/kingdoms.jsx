@@ -151,7 +151,7 @@ export function KingdomsMap({ setView, say, compact = false }) {
         <div className="ascent-steps-row" aria-hidden="true">
           {segmentSteps(sel, 20).map((f, i) => <span key={i} className={`ascent-step inline ${f ? 'filled' : ''}`} />)}
         </div>
-        <p>{sel.rule}. كل مرحلة تربحها تمشي خطوة في الصعود.</p>
+        <p>{sel.rule}. كل مرحلة فيها سؤال واحد، وكل مرحلة تربحها تمشي خطوة في الصعود.</p>
         {sel.id === 'shahinaz' && <p className="muted">أحجيات الجدة شهيناز هي بداية الصعود في الأسفل: ألغاز سهلة تصعد حتى تحدي الجدة النهائي، مع أحجية كل يوم.</p>}
         {sel.id === 'rawnaq' && <p className="muted">القمة وآخر مملكة وأصعبها: قانون رونق الحديدي، خطأ واحد يعيدك إلى نقطة الصفر.</p>}
         {!sel.unlocked && prev && <p className="bad">باش تصعد إلى {sel.kingdom}، كمّل خطوات {prev.kingdom} كلها أولاً: {prev.done}/{prev.total}.</p>}

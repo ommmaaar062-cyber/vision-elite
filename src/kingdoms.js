@@ -1,24 +1,22 @@
-// v3.0 خريطة الممالك — كل شخصية مملكة، الصعوبة تصعد مملكة بعد مملكة،
-// ولا تنتقل للمملكة الموالية قبل إكمال مراحل المملكة الحالية كلها.
-// إكمال مملكة = اجتياز كل مراحلها (شخصيات 50×5 بحد 3/5، شهيناز (الأولى) 100×5
-// بحد 3/5، رونق 100×20 دون خطأ = اللقب). التقدم القديم محفوظ: أي مملكة
-// لعبت فيها قبل v3 تبقى مفتوحة للأبد (ve-kingdoms-v1)، حتى لو عادت رونق
-// بك إلى الصفر بقانونها الحديدي.
+// v3.4 خريطة الممالك — كل شخصية مملكة، وكل مرحلة فيها سؤال واحد فقط:
+// إجابة صحيحة = مرحلة مكتملة وخطوة صعود. الترتيب: شهيناز، بنفسج،
+// إلياس، صالح، عمر، رونق الأسطورية. مملكة محمد شاهين مغلقة ومخفية
+// من الخريطة (بياناتها وتقدمها محفوظان، ما تمسحوش). لا تنتقل للمملكة
+// الموالية قبل إكمال مراحل الحالية كلها، والتقدم القديم محفوظ.
 export const KINGDOMS = [
-  { id: 'shahinaz', view: 'shahinaz', name: 'الجدة شهيناز', kingdom: 'مملكة أحجيات الجدة شهيناز', field: 'أحجيات شعبية ومنطقية — 500 أحجية', difficulty: 'سهل — البداية', level: 1, total: 100, color: '#d97706', color2: '#92400e', icon: 'grandma', rule: '100 مرحلة × 5 أحجيات — اجتزها كلها لفتح المملكة الموالية' },
-  { id: 'banafsaj', view: 'banafsaj', name: 'بنفسج', kingdom: 'مملكة بنفسج والتراث', field: 'الآثار والتراث الجزائري والعالمي', difficulty: 'سهل إلى متوسط', level: 2, total: 50, color: '#8e44ad', color2: '#5b2a86', icon: 'scroll', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
-  { id: 'ilyas', view: 'ilyas', name: 'إلياس', kingdom: 'مملكة إلياس والرياضة', field: 'كرة القدم والرياضة العالمية والجزائرية', difficulty: 'متوسط خفيف', level: 3, total: 50, color: '#1e9e57', color2: '#0f5c33', icon: 'trophy', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
-  { id: 'shaheen', view: 'shaheen', name: 'محمد شاهين', kingdom: 'مملكة محمد شاهين والقصص الدينية', field: 'قصص دينية والقرآن الكريم وأسئلة في الدين', difficulty: 'متوسط', level: 4, total: 50, color: '#0f9d6c', color2: '#065f46', icon: 'book', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
-  { id: 'saleh', view: 'saleh', name: 'صالح', kingdom: 'مملكة صالح والتقنيات', field: 'التقنيات والاختراعات والذكاء الاصطناعي', difficulty: 'متوسط إلى صعب', level: 5, total: 50, color: '#0e9594', color2: '#0a5c63', icon: 'chip', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
-  { id: 'omar', view: 'omar', name: 'عمر', kingdom: 'مملكة عمر والتسويق والاقتصاد', field: 'التسويق والاقتصاد والأعمال', difficulty: 'صعب', level: 6, total: 50, color: '#c9a227', color2: '#7a5c0e', icon: 'chart', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
-  { id: 'rawnaq', view: 'rawnaq', name: 'رونق', kingdom: 'مملكة رونق الديكتاتورية', field: 'قانون رونق الحديدي — لا مكان للخطأ', difficulty: 'أسطوري ديكتاتوري', level: 7, total: 100, color: '#dc2626', color2: '#450a0a', icon: 'crown', rule: '100 مرحلة × 20 سؤالاً، كلها صحيحة — خطأ واحد يعيدك إلى نقطة الصفر' },
+  { id: 'shahinaz', view: 'shahinaz', name: 'الجدة شهيناز', kingdom: 'مملكة أحجيات الجدة شهيناز', field: 'أحجيات شعبية ومنطقية — 500 أحجية', difficulty: 'سهل — البداية', level: 1, total: 100, color: '#d97706', color2: '#92400e', icon: 'grandma', rule: '100 مرحلة × سؤال واحد — جاوب صح على سؤال كل مرحلة لفتح المملكة الموالية' },
+  { id: 'banafsaj', view: 'banafsaj', name: 'بنفسج', kingdom: 'مملكة بنفسج والتراث', field: 'الآثار والتراث الجزائري والعالمي', difficulty: 'سهل إلى متوسط', level: 2, total: 50, color: '#8e44ad', color2: '#5b2a86', icon: 'scroll', rule: '50 مرحلة × سؤال واحد مكتوب — جاوب صح على سؤال كل مرحلة لفتح المملكة الموالية' },
+  { id: 'ilyas', view: 'ilyas', name: 'إلياس', kingdom: 'مملكة إلياس والرياضة', field: 'كرة القدم والرياضة العالمية والجزائرية', difficulty: 'متوسط خفيف', level: 3, total: 50, color: '#1e9e57', color2: '#0f5c33', icon: 'trophy', rule: '50 مرحلة × سؤال واحد مكتوب — جاوب صح على سؤال كل مرحلة لفتح المملكة الموالية' },
+  { id: 'saleh', view: 'saleh', name: 'صالح', kingdom: 'مملكة صالح والتقنيات', field: 'التقنيات والاختراعات والذكاء الاصطناعي', difficulty: 'متوسط إلى صعب', level: 4, total: 50, color: '#0e9594', color2: '#0a5c63', icon: 'chip', rule: '50 مرحلة × سؤال واحد مكتوب — جاوب صح على سؤال كل مرحلة لفتح المملكة الموالية' },
+  { id: 'omar', view: 'omar', name: 'عمر', kingdom: 'مملكة عمر والتسويق والاقتصاد', field: 'التسويق والاقتصاد والأعمال', difficulty: 'صعب', level: 5, total: 50, color: '#c9a227', color2: '#7a5c0e', icon: 'chart', rule: '50 مرحلة × سؤال واحد مكتوب — جاوب صح على سؤال كل مرحلة لفتح المملكة الموالية' },
+  { id: 'rawnaq', view: 'rawnaq', name: 'رونق', kingdom: 'مملكة رونق الديكتاتورية', field: 'قانون رونق الحديدي — لا مكان للخطأ', difficulty: 'أسطوري ديكتاتوري', level: 6, total: 100, color: '#dc2626', color2: '#450a0a', icon: 'crown', rule: '100 مرحلة × سؤال واحد أسطوري — خطأ واحد يعيدك إلى نقطة الصفر' },
 ];
 export const KINGDOM_IDS = KINGDOMS.map((k) => k.id);
 export const KINGDOMS_KEY = 've-kingdoms-v1';
 
 const passedCount = (prog, total) => {
   let n = 0; const levels = prog?.levels || {};
-  for (let l = 1; l <= total; l++) if ((levels[l]?.best || 0) >= 3) n++;
+  for (let l = 1; l <= total; l++) if ((levels[l]?.best || 0) >= 1) n++; // v3.4: سؤال واحد، الصح = مرحلة مكتملة (القديم best>=1 يحتسب)
   return n;
 };
 // progress: {banafsaj:{unlocked,levels,title},...,shahinaz:{...},rawnaq:{stage,bestStage,title}}
@@ -43,7 +41,8 @@ export function kingdomState(progress = {}, savedUnlocked = []) {
 export function readKingdomProgress(storage = localStorage) {
   const read = (key) => { try { return JSON.parse(storage.getItem(key) || '{}'); } catch { return {}; } };
   const progress = {};
-  for (const id of ['banafsaj', 'saleh', 'ilyas', 'omar', 'shaheen']) progress[id] = read('ve-char-' + id + '-v1');
+  // shaheen مغلقة: تقدمها يبقى محفوظاً في مفتاحه ولا يدخل الخريطة
+  for (const id of ['banafsaj', 'saleh', 'ilyas', 'omar']) progress[id] = read('ve-char-' + id + '-v1');
   progress.shahinaz = read('ve-shahinaz-v1');
   progress.rawnaq = read('ve-rawnaq-v1');
   const saved = read(KINGDOMS_KEY);
@@ -53,7 +52,7 @@ export function readKingdomProgress(storage = localStorage) {
 export function loadKingdoms(storage = localStorage) {
   const { progress, savedUnlocked } = readKingdomProgress(storage);
   const rows = kingdomState(progress, savedUnlocked);
-  const ever = [...new Set([...savedUnlocked, ...rows.filter((r) => r.unlocked).map((r) => r.id)])];
+  const ever = [...new Set([...savedUnlocked, ...rows.filter((r) => r.unlocked).map((r) => r.id)])].filter((id) => KINGDOM_IDS.includes(id)); // المغلقة (محمد شاهين) ما ترجعش للخريطة
   try { storage.setItem(KINGDOMS_KEY, JSON.stringify({ unlocked: ever, v: 3 })); } catch {}
   return rows;
 }
@@ -83,20 +82,30 @@ export function segmentSteps(row, count = 10) {
   return Array.from({ length: count }, (_, i) => i < filled);
 }
 
-// v3.3 خريطة داخلية لكل مملكة حسب شخصيتها: عقد مراحل على طريق متعرج
-// يصعد داخل المملكة (بيوت قرية شهيناز، آثار بنفسج، ملعب إلياس، مسجد
-// ومكتبة محمد شاهين، مدينة صالح التقنية، سوق عمر، قلعة رونق السوداء)،
-// والأفاتار يمشي عقدة بعقدة كل ما يربح مرحلة. الخلفية الواقعية لكل
-// مملكة هي منطقتها من صورة الصعود، تتحمل كسولة عند دخول المملكة.
+// v3.4 خريطة داخلية واقعية لكل مملكة حسب طبيعة شخصيتها: قرية شهيناز،
+// آثار بنفسج، ملعب إلياس، مدينة صالح التقنية، سوق عمر، قلعة رونق.
+// عقدة لكل مرحلة (سؤال واحد)، والأفاتار يمشي عقدة بعقدة كل ما يربح.
+// bgIndex يثبّت منطقة كل مملكة في صورة الصعود رغم إغلاق محمد شاهين.
 export const INNER_KEY = 've-inner-map-v1';
 export const INNER_THEMES = {
-  shahinaz: { place: 'قرية الجدة شهيناز', gate: 'باب القرية', summit: 'بيت الجدة شهيناز', landmarks: [['home', 'بيوت القرية'], ['flame', 'فرن الحطب'], ['leaf', 'بستان الزيتون'], ['heart', 'ساحة الحكايات']] },
-  banafsaj: { place: 'آثار بنفسج', gate: 'بوابة الآثار', summit: 'معبد التراث', landmarks: [['scroll', 'نقوش قديمة'], ['layers', 'أعمدة أثرية'], ['globe', 'خريطة التراث'], ['medal', 'كنز بنفسج']] },
-  ilyas: { place: 'ملعب إلياس', gate: 'بوابة الملعب', summit: 'كأس الأبطال', landmarks: [['flag', 'مدرجات الجمهور'], ['target', 'نقطة الجزاء'], ['trophy', 'منصة التتويج'], ['flame', 'شعلة البطولة']] },
-  shaheen: { place: 'مسجد ومكتبة محمد شاهين', gate: 'باب المكتبة', summit: 'قبة النور', landmarks: [['crescent', 'المئذنة'], ['book', 'رفوف الكتب'], ['bulb', 'مجلس العلم'], ['heart', 'حديقة السلام']] },
-  saleh: { place: 'مدينة صالح التقنية', gate: 'بوابة المدينة الذكية', summit: 'برج الذكاء الاصطناعي', landmarks: [['chip', 'مختبر الرقائق'], ['rocket', 'منصة الإطلاق'], ['database', 'مركز البيانات'], ['pulse', 'شبكة الطاقة']] },
-  omar: { place: 'سوق عمر', gate: 'باب السوق', summit: 'برج التجارة الذهبي', landmarks: [['chart', 'بورصة السوق'], ['users', 'ساحة الزبائن'], ['target', 'محلات العلامات'], ['medal', 'خزنة الأرباح']] },
-  rawnaq: { place: 'قلعة رونق السوداء', gate: 'بوابة نقطة الصفر', summit: 'عرش رونق الديكتاتورية', landmarks: [['shield', 'أسوار الخوف'], ['scale', 'محكمة القانون الحديدي'], ['lock', 'زنزانة الخطأ'], ['crown', 'قاعة العرش']] },
+  shahinaz: { place: 'قرية الجدة شهيناز', gate: 'باب القرية', summit: 'بيت الجدة شهيناز', terrain: 'village', bgIndex: 0,
+    scenery: 'بيوت حجرية دافئة وبستان زيتون وفرن حطب وساحة حكايات تحت شجرة كبيرة',
+    landmarks: [['home', 'بيوت القرية'], ['flame', 'فرن الحطب'], ['leaf', 'بستان الزيتون'], ['heart', 'ساحة الحكايات'], ['sun', 'بئر القرية'], ['star', 'شجرة الجدة']] },
+  banafsaj: { place: 'آثار بنفسج', gate: 'بوابة الآثار', summit: 'معبد التراث', terrain: 'ruins', bgIndex: 1,
+    scenery: 'أعمدة أثرية بنفسجية ونقوش قديمة ودرج حجري يصعد نحو معبد التراث',
+    landmarks: [['scroll', 'نقوش قديمة'], ['layers', 'أعمدة أثرية'], ['globe', 'خريطة التراث'], ['medal', 'كنز بنفسج'], ['flag', 'قصبة قديمة'], ['search', 'موقع التنقيب']] },
+  ilyas: { place: 'ملعب إلياس', gate: 'بوابة الملعب', summit: 'كأس الأبطال', terrain: 'stadium', bgIndex: 2,
+    scenery: 'عشب أخضر مخطط ومدرجات جمهور وأضواء ملعب ومنصة تتويج في الأعلى',
+    landmarks: [['flag', 'مدرجات الجمهور'], ['target', 'نقطة الجزاء'], ['trophy', 'منصة التتويج'], ['flame', 'شعلة البطولة'], ['play', 'نفق اللاعبين'], ['medal', 'غرفة الكؤوس']] },
+  saleh: { place: 'مدينة صالح التقنية', gate: 'بوابة المدينة الذكية', summit: 'برج الذكاء الاصطناعي', terrain: 'tech', bgIndex: 4,
+    scenery: 'أبراج زجاجية مضيئة وشبكة طاقة ومختبرات رقائق ومنصة إطلاق صواريخ',
+    landmarks: [['chip', 'مختبر الرقائق'], ['rocket', 'منصة الإطلاق'], ['database', 'مركز البيانات'], ['pulse', 'شبكة الطاقة'], ['brain', 'مختبر الذكاء الاصطناعي'], ['globe', 'محطة الاتصالات']] },
+  omar: { place: 'سوق عمر', gate: 'باب السوق', summit: 'برج التجارة الذهبي', terrain: 'market', bgIndex: 5,
+    scenery: 'أكشاك سوق ذهبية ومظلات ملونة وساحة زبائن وبورصة تصعد نحو برج التجارة',
+    landmarks: [['chart', 'بورصة السوق'], ['users', 'ساحة الزبائن'], ['target', 'محلات العلامات'], ['medal', 'خزنة الأرباح'], ['layers', 'مخازن البضائع'], ['flag', 'سوق الجملة']] },
+  rawnaq: { place: 'قلعة رونق السوداء', gate: 'بوابة نقطة الصفر', summit: 'عرش رونق الديكتاتورية', terrain: 'castle', bgIndex: 6,
+    scenery: 'أسوار سوداء وأبراج مراقبة حمراء وممرات مظلمة تصعد نحو عرش رونق',
+    landmarks: [['shield', 'أسوار الخوف'], ['scale', 'محكمة القانون الحديدي'], ['lock', 'زنزانة الخطأ'], ['crown', 'قاعة العرش'], ['flame', 'مشاعل القلعة'], ['target', 'برج المراقبة']] },
 };
 // serpentine node position: 5 nodes per row, climbing bottom -> top.
 export function innerNodePos(level, total) {

@@ -1,4 +1,4 @@
-// أحجيات الجدة شهيناز (v1.6) — 500 riddles, 100 levels × 5, 10 bands.
+// أحجيات الجدة شهيناز — 500 أحجية في البنك، 100 مرحلة × سؤال واحد (v3.4)، 10 bands.
 // Lazy chunk: imported only by the grandma screen, never at entry.
 import part1 from './riddles-part1.json' with { type: 'json' };
 import part2 from './riddles-part2.json' with { type: 'json' };
@@ -13,8 +13,9 @@ export const BANDS = [
   'ألغاز صعبة', 'ألغاز معقدة', 'تحديات المحترفين', 'ألغاز العباقرة', 'تحدي الجدة شهيناز النهائي',
 ];
 export const bandOfLevel = (level) => Math.min(9, Math.floor((level - 1) / 10));
-export const PASS_SCORE = 3; // of 5 riddles per level
-export const starsFor = (correct) => (correct >= 5 ? 3 : correct >= 4 ? 2 : correct >= PASS_SCORE ? 1 : 0);
+export const PASS_SCORE = 1; // v3.4: سؤال واحد في كل مرحلة، الصح = نجاح
+export const RIDDLES_PER_LEVEL = 1;
+export const starsFor = (correct) => (correct >= PASS_SCORE ? 3 : 0);
 
 const ALL = [...part1, ...part2, ...part3, ...part4, ...part5].map((r, i) => ({
   ...r, id: 'sh' + (i + 1), level: Math.floor(i / 5) + 1, band: Math.floor(i / 50),
@@ -27,7 +28,7 @@ export function levelRiddles(level, tierShift = 0) {
   const band = bandOfLevel(level);
   const targetBand = tierShift >= 99 ? 9 : Math.min(9, Math.max(0, band + tierShift));
   const sourceLevel = targetBand * 10 + ((level - 1) % 10) + 1;
-  return ALL.filter((r) => r.level === sourceLevel).map((r) => {
+  return ALL.filter((r) => r.level === sourceLevel).slice(0, RIDDLES_PER_LEVEL).map((r) => {
     const options = shuffle([r.a, ...r.w], rng(level * 7919 + Number(r.id.slice(2)) * 104729));
     return { ...r, options, correct: options.indexOf(r.a) };
   });

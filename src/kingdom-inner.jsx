@@ -2,14 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from './shared.jsx';
 import { KINGDOMS, INNER_THEMES, INNER_KEY, innerNodePos, innerBandOf } from './kingdoms.js';
 
-// v3.3 خريطة داخلية خاصة بكل مملكة حسب شخصيتها: طريق متعرج يصعد بين
-// معالم المملكة، عقدة لكل مرحلة (مجموعة في أحزمة 10)، المغلقة بقفل،
-// والضغط على عقدة مفتوحة يلعبها. الأفاتار يمشي عقدة بعقدة: عند دخول
-// المملكة يتحرك من آخر موضع محفوظ إلى المرحلة الحالية بعد كل فوز.
+// v3.4 خريطة داخلية واقعية لكل مملكة حسب طبيعة شخصيتها: قرية شهيناز،
+// آثار بنفسج، ملعب إلياس، مدينة صالح التقنية، سوق عمر، قلعة رونق.
+// طريق متعرج يصعد بين معالمها، عقدة لكل مرحلة (سؤال واحد)، المغلقة
+// بقفل، والأفاتار يمشي عقدة بعقدة بعد كل فوز.
 export function KingdomInnerMap({ kingdomId, total, bands, currentLevel, levelState, onPlay, playDisabled = false, badgeBands = [] }) {
   const kingdom = KINGDOMS.find((k) => k.id === kingdomId) || KINGDOMS[0];
   const theme = INNER_THEMES[kingdomId] || INNER_THEMES.shahinaz;
-  const idx = KINGDOMS.findIndex((k) => k.id === kingdomId);
+  const idx = theme.bgIndex ?? KINGDOMS.findIndex((k) => k.id === kingdomId); // منطقة المملكة الأصلية في صورة الصعود
   const current = Math.max(1, Math.min(currentLevel || 1, total));
   const [bg, setBg] = useState('');
   const [avatarLevel, setAvatarLevel] = useState(() => {
@@ -49,13 +49,13 @@ export function KingdomInnerMap({ kingdomId, total, bands, currentLevel, levelSt
         <span className="pill gold">راك في المرحلة {current} / {total}</span>
         <button type="button" className="btn small" onClick={scrollToMe}><Icon name="target" size={15} /> موضعي في الخريطة</button>
       </div>
-      <p className="muted small">اصعد الطريق داخل {kingdom.kingdom}: كل مرحلة تربحها تمشي عقدة نحو {theme.summit}. اضغط عقدة مفتوحة باش تلعبها، والمغلقة ما تتفتحش قبل ما تكمل لي قبلها.</p>
-      <div ref={mapRef} className="inner-map" role="list" aria-label={`خريطة ${theme.place} الداخلية`}
-        style={{ height, ...(bg ? { backgroundImage: `linear-gradient(180deg,rgba(8,16,40,.34),rgba(8,16,40,.08) 35%,rgba(8,16,40,.10) 70%,rgba(8,16,40,.38)),url(${bg})`, backgroundSize: '100% 700%', backgroundPosition: `center ${(1 - idx / (KINGDOMS.length - 1)) * 100}%` } : {}) }}>
+      <p className="muted small">{theme.scenery}. اصعد الطريق داخل {kingdom.kingdom}: كل مرحلة فيها سؤال واحد، وكل مرحلة تربحها تمشي عقدة نحو {theme.summit}. اضغط عقدة مفتوحة باش تلعبها.</p>
+      <div ref={mapRef} className={`inner-map inner-theme-${theme.terrain || kingdomId}`} role="list" aria-label={`خريطة ${theme.place} الداخلية`}
+        style={{ height, ...(bg ? { backgroundImage: `linear-gradient(180deg,rgba(8,16,40,.34),rgba(8,16,40,.08) 35%,rgba(8,16,40,.10) 70%,rgba(8,16,40,.38)),url(${bg})`, backgroundSize: '100% 700%', backgroundPosition: `center ${(1 - idx / 6) * 100}%` } : {}) }}>
         <span className="inner-summit"><Icon name="crown" size={15} /> {theme.summit}</span>
         <span className="inner-gate"><Icon name="flag" size={15} /> {theme.gate} — البداية</span>
         {theme.landmarks.map(([icon, label], i) => (
-          <span key={label} className="inner-landmark" style={{ top: `${18 + i * 21}%`, [i % 2 ? 'insetInlineEnd' : 'insetInlineStart']: '8px' }}>
+          <span key={label} className="inner-landmark" style={{ top: `${14 + i * 15}%`, [i % 2 ? 'insetInlineEnd' : 'insetInlineStart']: '8px' }}>
             <Icon name={icon} size={15} /> {label}
           </span>
         ))}

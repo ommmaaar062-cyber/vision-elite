@@ -31,7 +31,7 @@ export function Shahinaz({ T, sound, vibration, say, setView, db, setDb, user })
 
   function startLevel(level) {
     setSession({ kind: 'level', level, riddles: levelRiddles(level, loadPlayLevel().shift), idx: 0, attempts: 0, picked: -1,
-      state: 'ask', hintShown: false, correctCount: 0, coinsEarned: 0, speech: `المستوى ${level} — ${BANDS[bandOfLevel(level)]}. ركّز مليح يا وليدي!`, mood: 'idle' });
+      state: 'ask', hintShown: false, correctCount: 0, coinsEarned: 0, speech: `المرحلة ${level} — ${BANDS[bandOfLevel(level)]}. سؤال واحد برك، ركّز مليح يا وليدي!`, mood: 'idle' });
     setMode('play');
   }
   function startDaily() {
@@ -117,7 +117,7 @@ export function Shahinaz({ T, sound, vibration, say, setView, db, setDb, user })
   async function shareResult() {
     const s = session; const text = s.kind === 'daily'
       ? `حلّيت أحجية اليوم عند الجدة شهيناز في VISION ELITE! سلسلة ${prog.daily.streak} يوم`
-      : `كملت المستوى ${s.level} في أحجيات الجدة شهيناز (${s.correctCount}/5) في VISION ELITE!`;
+      : `كملت المرحلة ${s.level} في أحجيات الجدة شهيناز بسؤال واحد صحيح في VISION ELITE!`;
     try { if (navigator.share) await navigator.share({ title: 'أحجيات الجدة شهيناز', text }); else { await navigator.clipboard.writeText(text); say('نُسخت النتيجة، شاركها مع صحابك'); } } catch {}
   }
 
@@ -221,8 +221,8 @@ export function Shahinaz({ T, sound, vibration, say, setView, db, setDb, user })
     </section>}
     <KingdomInnerMap kingdomId="shahinaz" total={100} bands={BANDS}
       currentLevel={Math.min(prog.unlocked, 100)} badgeBands={prog.badges}
-      levelState={(level) => { const rec = prog.levels[level]; return { locked: level > prog.unlocked, done: (rec?.best || 0) >= PASS_SCORE, stars: rec?.stars || 0, sub: level > prog.unlocked ? 'مغلقة' : rec ? `${rec.best}/5` : '5 أحجيات' }; }}
+      levelState={(level) => { const rec = prog.levels[level]; return { locked: level > prog.unlocked, done: (rec?.best || 0) >= PASS_SCORE, stars: rec?.stars || 0, sub: level > prog.unlocked ? 'مغلقة' : (rec?.best || 0) >= PASS_SCORE ? 'سؤال صحيح' : 'سؤال واحد' }; }}
       onPlay={startLevel} />
-    <p className="muted small center">أنجز 3 أحجيات صحيحة على الأقل من 5 لفتح المستوى الموالي. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مستويات كاملة تمنحك وساماً و50 عملة.</p>
+    <p className="muted small center">كل مرحلة فيها سؤال واحد: جاوب صح تفتح المرحلة الموالية وتمشي خطوة في خريطة القرية. كي تغلط يتبدل السؤال بسؤال جديد. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مراحل كاملة تمنحك وساماً و50 عملة.</p>
   </div>);
 }
