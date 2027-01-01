@@ -82,3 +82,33 @@ export function segmentSteps(row, count = 10) {
   const filled = Math.round((Math.min(row.done, row.total) / row.total) * count);
   return Array.from({ length: count }, (_, i) => i < filled);
 }
+
+// v3.3 خريطة داخلية لكل مملكة حسب شخصيتها: عقد مراحل على طريق متعرج
+// يصعد داخل المملكة (بيوت قرية شهيناز، آثار بنفسج، ملعب إلياس، مسجد
+// ومكتبة محمد شاهين، مدينة صالح التقنية، سوق عمر، قلعة رونق السوداء)،
+// والأفاتار يمشي عقدة بعقدة كل ما يربح مرحلة. الخلفية الواقعية لكل
+// مملكة هي منطقتها من صورة الصعود، تتحمل كسولة عند دخول المملكة.
+export const INNER_KEY = 've-inner-map-v1';
+export const INNER_THEMES = {
+  shahinaz: { place: 'قرية الجدة شهيناز', gate: 'باب القرية', summit: 'بيت الجدة شهيناز', landmarks: [['home', 'بيوت القرية'], ['flame', 'فرن الحطب'], ['leaf', 'بستان الزيتون'], ['heart', 'ساحة الحكايات']] },
+  banafsaj: { place: 'آثار بنفسج', gate: 'بوابة الآثار', summit: 'معبد التراث', landmarks: [['scroll', 'نقوش قديمة'], ['layers', 'أعمدة أثرية'], ['globe', 'خريطة التراث'], ['medal', 'كنز بنفسج']] },
+  ilyas: { place: 'ملعب إلياس', gate: 'بوابة الملعب', summit: 'كأس الأبطال', landmarks: [['flag', 'مدرجات الجمهور'], ['target', 'نقطة الجزاء'], ['trophy', 'منصة التتويج'], ['flame', 'شعلة البطولة']] },
+  shaheen: { place: 'مسجد ومكتبة محمد شاهين', gate: 'باب المكتبة', summit: 'قبة النور', landmarks: [['crescent', 'المئذنة'], ['book', 'رفوف الكتب'], ['bulb', 'مجلس العلم'], ['heart', 'حديقة السلام']] },
+  saleh: { place: 'مدينة صالح التقنية', gate: 'بوابة المدينة الذكية', summit: 'برج الذكاء الاصطناعي', landmarks: [['chip', 'مختبر الرقائق'], ['rocket', 'منصة الإطلاق'], ['database', 'مركز البيانات'], ['pulse', 'شبكة الطاقة']] },
+  omar: { place: 'سوق عمر', gate: 'باب السوق', summit: 'برج التجارة الذهبي', landmarks: [['chart', 'بورصة السوق'], ['users', 'ساحة الزبائن'], ['target', 'محلات العلامات'], ['medal', 'خزنة الأرباح']] },
+  rawnaq: { place: 'قلعة رونق السوداء', gate: 'بوابة نقطة الصفر', summit: 'عرش رونق الديكتاتورية', landmarks: [['shield', 'أسوار الخوف'], ['scale', 'محكمة القانون الحديدي'], ['lock', 'زنزانة الخطأ'], ['crown', 'قاعة العرش']] },
+};
+// serpentine node position: 5 nodes per row, climbing bottom -> top.
+export function innerNodePos(level, total) {
+  const perRow = 5;
+  const rows = Math.ceil(total / perRow);
+  const row = Math.floor((level - 1) / perRow);
+  const colInRow = (level - 1) % perRow;
+  const col = row % 2 ? perRow - 1 - colInRow : colInRow;
+  return {
+    row, rows,
+    left: 12 + col * 19,
+    top: rows <= 1 ? 50 : 96 - (row / (rows - 1)) * 92,
+  };
+}
+export function innerBandOf(level) { return Math.floor((level - 1) / 10); }

@@ -55,3 +55,13 @@ export const bandComplete = (s, band) => {
   for (let l = band * 10 + 1; l <= band * 10 + 10; l++) if (!((s.levels[l]?.best || 0) >= PASS_SCORE)) return false;
   return true;
 };
+// v3.3 سيستام تبديل السؤال: كي يغلط اللاعب، الأحجية تتبدل بوحدة جديدة
+// مختلفة من نفس الحزمة، ماشي نفس السؤال يتعاود.
+export function replacementRiddle(level, excludeIds = [], seed = Date.now()) {
+  const band = bandOfLevel(level || 1);
+  const pool = ALL.filter((r) => r.band === band && !excludeIds.includes(r.id));
+  const list = pool.length ? pool : ALL.filter((r) => !excludeIds.includes(r.id));
+  const r = list[Math.abs(seed) % list.length];
+  const options = shuffle([r.a, ...r.w], rng(Math.abs(seed) ^ 0x51ab));
+  return { ...r, options, correct: options.indexOf(r.a), swapped: true };
+}

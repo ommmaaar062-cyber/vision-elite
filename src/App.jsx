@@ -284,7 +284,7 @@ export default function App() {
         {view === 'social' && <Social {...{ T, lang, user, updateUser, say, setDb, sound, vibration: user.settings?.vibration !== false }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView: goView, user, updateUser, db, setDb, say, startQuiz }} />}
       </Suspense></main>
-      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.2.0 © {new Date().getFullYear()}</span>
+      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.3.0 © {new Date().getFullYear()}</span>
         <span dir="rtl" lang="ar">{T('officialAttribution')}</span>
         <span>{stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</span></footer>
       {salawatBanner && (<div className="salawat-banner" role="alert">
@@ -345,7 +345,7 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.2.0:</b> خريطة الصعود الواقعية من الأسفل إلى الأعلى — كل مرحلة تربحها تمشي خطوة نحو المملكة التالية، من قرية الجدة شهيناز حتى قلعة رونق في القمة</span>
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.3.0:</b> داخل كل مملكة خريطة خاصة بشخصيتها — عقد مراحل على طريق يصعد بين معالمها والأفاتار يمشي عقدة بعقدة، وكي تغلط في سؤال يتبدل بسؤال جديد مختلف</span>
       <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-320', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="card social-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
       onClick={() => setView('social')} onKeyDown={(e) => { if (e.key === 'Enter') setView('social'); }}>

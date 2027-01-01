@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Icon, CHARACTER_AVATARS, Confetti, beep, buzz, BankLoading } from './shared.jsx';
 import { loadPlayLevel } from './play-level.js';
 import { CHARACTERS, CHAR_LEVELS, CHAR_PASS, charBandOfLevel, charLevelQuestions, charDailyQuestion,
-  loadChar, saveChar, charStarsFor, applyCharLevel, applyCharDaily } from './data/characters.js';
+  loadChar, saveChar, charStarsFor, applyCharLevel, applyCharDaily, charReplacementQuestion } from './data/characters.js';
 import { dayKey } from './features.js';
 import { notify } from './store.js';
+import { KingdomInnerMap } from './kingdom-inner.jsx';
 
 // أقسام الشخصيات (v1.8 بنفسج/صالح/إلياس/عمر، v1.9 محمد شاهين) — one generic section,
 // 50 levels × 5 written questions, pass 3/5, hints, coins, badges, daily
@@ -67,8 +68,12 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
       setSession({ ...s, picked: i, state: 'solved', correctCount: s.correctCount + 1, coinsEarned: s.coinsEarned + gain,
         speech: meta.praise[(s.idx + s.level) % meta.praise.length], mood: firstTry ? 'celebrate' : 'happy' });
     } else if (s.attempts === 0) {
+      // سيستام تبديل السؤال: الغلطة تبدل السؤال بواحد جديد مختلف
       beep(false, sound); buzz([50, 40, 50], vibration);
-      setSession({ ...s, picked: i, attempts: 1, state: 'retry', speech: meta.encourage, mood: 'encourage' });
+      const fresh = charReplacementQuestion(pool, charId, s.level || 1, s.questions.map((x) => x.q), Date.now() + s.idx * 131);
+      const questions = s.questions.map((x, n) => (n === s.idx ? fresh : x));
+      setSession({ ...s, questions, picked: -1, attempts: 1, state: 'ask', hintShown: false, swapped: (s.swapped || 0) + 1,
+        speech: meta.encourage + ' السؤال تبدل — هذا سؤال جديد، ركّز!', mood: 'encourage' });
     } else {
       beep(false, sound);
       setSession({ ...s, picked: i, attempts: 2, state: 'revealed', speech: meta.reveal, mood: 'encourage' });
@@ -147,7 +152,7 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
             let cls = 'option';
             if (done && i === q.correct) cls += ' right';
             else if (session.picked === i && i !== q.correct) cls += ' wrong';
-            return (<button key={i} className={cls} disabled={done || (session.state === 'retry' && session.picked === i)} onClick={() => pick(i)}>
+            return (<button key={i} className={cls} disabled={done} onClick={() => pick(i)}>
               <span className="opt-letter">{LETTERS[i]}</span>{o}</button>);
           })}
         </div>
@@ -209,25 +214,10 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
       <div className="row wrap">{prog.badges.map((b) => <span key={b} className="pill gold"><Icon name="medal" size={15} /> {meta.bands[Number(b.split('-')[1])]}</span>)}
         {prog.title && <span className="pill gold"><Icon name="crown" size={15} /> {meta.badgeTitle}</span>}</div>
     </section>}
-    {meta.bands.map((bandName, band) => (
-      <section key={band} className="grandma-band">
-        <h3 className="grandma-band-title"><span className="pill gold">{band * 10 + 1}–{band * 10 + 10}</span> {bandName}
-          {prog.badges.includes('band-' + band) && <span className="pill ok"><Icon name="medal" size={14} /> وسام مكتمل</span>}</h3>
-        <div className="stage-grid">
-          {Array.from({ length: 10 }, (_, i) => band * 10 + i + 1).map((level) => {
-            const rec = prog.levels[level]; const locked = level > prog.unlocked;
-            const doneLevel = (rec?.best || 0) >= CHAR_PASS;
-            return (<button key={level} disabled={locked}
-              className={`stage ${doneLevel ? 'done' : ''} ${level === prog.unlocked ? 'current' : ''} ${locked ? 'locked' : ''}`}
-              onClick={() => startLevel(level)} aria-label={`المستوى ${level}${locked ? ' مغلق' : ''}`}>
-              {locked ? <Icon name="lock" size={20} /> : <b>{level}</b>}
-              <small>{locked ? 'مغلق' : rec ? `${rec.best}/5` : '5 أسئلة'}</small>
-              {rec?.stars > 0 && <small className="grandma-mini-stars">{Array.from({ length: rec.stars }, (_, n) => <Icon key={n} name="star" size={11} />)}</small>}
-            </button>);
-          })}
-        </div>
-      </section>
-    ))}
+    <KingdomInnerMap kingdomId={charId} total={CHAR_LEVELS} bands={meta.bands}
+      currentLevel={Math.min(prog.unlocked, CHAR_LEVELS)} badgeBands={prog.badges}
+      levelState={(level) => { const rec = prog.levels[level]; return { locked: level > prog.unlocked, done: (rec?.best || 0) >= CHAR_PASS, stars: rec?.stars || 0, sub: level > prog.unlocked ? 'مغلقة' : rec ? `${rec.best}/5` : '5 أسئلة' }; }}
+      onPlay={startLevel} />
     <p className="muted small center">أنجز {CHAR_PASS} إجابات صحيحة على الأقل من 5 لفتح المستوى الموالي. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مستويات كاملة تمنحك وساماً و50 عملة، وإكمال المستوى {CHAR_LEVELS} يمنحك لقب «{meta.badgeTitle}».</p>
   </div>);
 }

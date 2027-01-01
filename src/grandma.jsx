@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { loadPlayLevel } from './play-level.js';
 import { Icon, GrandmaAvatar, Confetti, beep, buzz } from './shared.jsx';
-import { BANDS, bandOfLevel, levelRiddles, dailyRiddle, loadShahinaz, saveShahinaz, bandComplete, starsFor, PASS_SCORE, RIDDLE_COUNT } from './data/riddles.js';
+import { BANDS, bandOfLevel, levelRiddles, dailyRiddle, loadShahinaz, saveShahinaz, bandComplete, starsFor, PASS_SCORE, RIDDLE_COUNT, replacementRiddle } from './data/riddles.js';
 import { dayKey } from './features.js';
 import { notify } from './store.js';
+import { KingdomInnerMap } from './kingdom-inner.jsx';
 
 // أحجيات الجدة شهيناز (v1.6) — lazy screen + lazy riddle bank.
 const GREETINGS = [
@@ -49,8 +50,12 @@ export function Shahinaz({ T, sound, vibration, say, setView, db, setDb, user })
       setSession({ ...s, picked: i, state: 'solved', correctCount: s.correctCount + 1, coinsEarned: s.coinsEarned + gain,
         speech: PRAISE[(s.idx + s.level) % PRAISE.length], mood: firstTry ? 'celebrate' : 'happy' });
     } else if (s.attempts === 0) {
+      // سيستام تبديل السؤال: الغلطة تبدل الأحجية بوحدة جديدة مختلفة
       beep(false, sound); buzz([50, 40, 50], vibration);
-      setSession({ ...s, picked: i, attempts: 1, state: 'retry', speech: ENCOURAGE, mood: 'encourage' });
+      const fresh = replacementRiddle(s.level || 1, s.riddles.map((x) => x.id), Date.now() + s.idx * 131);
+      const riddles = s.riddles.map((x, n) => (n === s.idx ? fresh : x));
+      setSession({ ...s, riddles, picked: -1, attempts: 1, state: 'ask', hintShown: false, swapped: (s.swapped || 0) + 1,
+        speech: ENCOURAGE + ' السؤال تبدل — هذي أحجية جديدة، ركّز!', mood: 'encourage' });
     } else {
       beep(false, sound);
       setSession({ ...s, picked: i, attempts: 2, state: 'revealed', speech: 'ما عليش يا وليدي، شوف الحل وتعلّم منو، الجاية خير!', mood: 'encourage' });
@@ -154,7 +159,7 @@ export function Shahinaz({ T, sound, vibration, say, setView, db, setDb, user })
             let cls = 'option';
             if (done && i === r.correct) cls += ' right';
             else if (session.picked === i && i !== r.correct) cls += ' wrong';
-            return (<button key={i} className={cls} disabled={done || (session.state === 'retry' && session.picked === i)} onClick={() => pick(i)}>
+            return (<button key={i} className={cls} disabled={done} onClick={() => pick(i)}>
               <span className="opt-letter">{LETTERS[i]}</span>{o}</button>);
           })}
         </div>
@@ -214,25 +219,10 @@ export function Shahinaz({ T, sound, vibration, say, setView, db, setDb, user })
       <h3><Icon name="medal" /> أوسمة الجدة شهيناز</h3>
       <div className="row wrap">{prog.badges.map((b) => <span key={b} className="pill gold"><Icon name="medal" size={15} /> {BANDS[Number(b.split('-')[1])]}</span>)}</div>
     </section>}
-    {BANDS.map((bandName, band) => (
-      <section key={band} className="grandma-band">
-        <h3 className="grandma-band-title"><span className="pill gold">{band * 10 + 1}–{band * 10 + 10}</span> {bandName}
-          {prog.badges.includes('band-' + band) && <span className="pill ok"><Icon name="medal" size={14} /> وسام مكتمل</span>}</h3>
-        <div className="stage-grid">
-          {Array.from({ length: 10 }, (_, i) => band * 10 + i + 1).map((level) => {
-            const rec = prog.levels[level]; const locked = level > prog.unlocked;
-            const doneLevel = (rec?.best || 0) >= PASS_SCORE;
-            return (<button key={level} disabled={locked}
-              className={`stage ${doneLevel ? 'done' : ''} ${level === prog.unlocked ? 'current' : ''} ${locked ? 'locked' : ''}`}
-              onClick={() => startLevel(level)} aria-label={`المستوى ${level}${locked ? ' مغلق' : ''}`}>
-              {locked ? <Icon name="lock" size={20} /> : <b>{level}</b>}
-              <small>{locked ? 'مغلق' : rec ? `${rec.best}/5` : '5 أحجيات'}</small>
-              {rec?.stars > 0 && <small className="grandma-mini-stars">{Array.from({ length: rec.stars }, (_, n) => <Icon key={n} name="star" size={11} />)}</small>}
-            </button>);
-          })}
-        </div>
-      </section>
-    ))}
+    <KingdomInnerMap kingdomId="shahinaz" total={100} bands={BANDS}
+      currentLevel={Math.min(prog.unlocked, 100)} badgeBands={prog.badges}
+      levelState={(level) => { const rec = prog.levels[level]; return { locked: level > prog.unlocked, done: (rec?.best || 0) >= PASS_SCORE, stars: rec?.stars || 0, sub: level > prog.unlocked ? 'مغلقة' : rec ? `${rec.best}/5` : '5 أحجيات' }; }}
+      onPlay={startLevel} />
     <p className="muted small center">أنجز 3 أحجيات صحيحة على الأقل من 5 لفتح المستوى الموالي. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مستويات كاملة تمنحك وساماً و50 عملة.</p>
   </div>);
 }

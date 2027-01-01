@@ -164,3 +164,13 @@ export function applyCharDaily(prog, today, yesterday, coinsEarned) {
   }
   return { prog: p, notes, bonus };
 }
+// v3.3 سيستام تبديل السؤال: كي يغلط اللاعب، السؤال يتبدل بواحد جديد
+// مختلف من نفس مستوى الصعوبة، بخيارات مخلوطة من جديد.
+export function charReplacementQuestion(pool, charId, level, excludeTexts = [], seed = Date.now()) {
+  const tier = charBandOfLevel(level || 1) + 1;
+  const same = pool.filter((q) => q.diff === tier && !excludeTexts.includes(q.q));
+  const list = same.length ? same : pool.filter((q) => !excludeTexts.includes(q.q));
+  const q = list[Math.abs(seed) % list.length];
+  const options = shuffle([q.a, ...q.w], rng(seedFromStr(charId + '-swap-' + seed + '-' + q.q)));
+  return { ...q, id: charId + '-swap-' + seed, options, correct: options.indexOf(q.a), swapped: true };
+}

@@ -7,6 +7,7 @@ import {
   applyRawnaqPerfectStage, rawnaqStageQuestions,
 } from './data/rawnaq.js';
 import { notify } from './store.js';
+import { KingdomInnerMap } from './kingdom-inner.jsx';
 
 // مملكة رونق الديكتاتورية (v1.7) — قانون رونق الحديدي – نظام العقوبات.
 // 100 stages × 20 questions, ALL must be correct. One mistake = immediate
@@ -221,20 +222,11 @@ export function Rawnaq({ T, lang, sound, vibration, say, setView, bank, bankRead
         <span className="muted small">تقدم رونق مستقل تماماً: العقوبة تصفّر هذا القسم فقط، ولا تمسّ تقدمك في بقية VISION ELITE.</span>
       </div>
     </section>
-    <h3 className="grandma-band-title"><span className="pill gold">1–100</span> مراحل المملكة — لا تُفتح مرحلة إلا بإكمال ما قبلها دون خطأ</h3>
-    <div className="stage-grid rawnaq-grid">
-      {Array.from({ length: RAWNAQ_STAGES }, (_, i) => i + 1).map((stage) => {
-        const done = stage <= prog.stage;
-        const current = stage === nextStage && prog.stage < RAWNAQ_STAGES;
-        const locked = !done && !current;
-        return (<button key={stage} disabled={!current}
-          className={`stage ${done ? 'done' : ''} ${current ? 'current rawnaq-current' : ''} ${locked ? 'locked' : ''}`}
-          onClick={() => askStart(stage)}
-          aria-label={`المرحلة ${stage}${done ? ' منجزة' : current ? ' الحالية' : ' مغلقة'}`}>
-          {locked ? <Icon name="lock" size={20} /> : done ? <Icon name="check" size={20} /> : <b>{stage}</b>}
-          <small>{done ? 'نجوت منها' : current ? '20 سؤالاً · بلا خطأ' : 'مغلقة'}</small>
-        </button>);
-      })}
-    </div>
+    <KingdomInnerMap kingdomId="rawnaq" total={RAWNAQ_STAGES}
+      bands={['بوابة نقطة الصفر', 'أسوار الخوف', 'أبراج المراقبة', 'قاعة القانون الحديدي', 'ساحة العقوبات', 'ممرات القلعة', 'زنزانات الخطأ', 'أبواب العرش', 'حرس رونق', 'عرش الديكتاتورية']}
+      currentLevel={prog.stage >= RAWNAQ_STAGES ? RAWNAQ_STAGES : nextStage}
+      playDisabled={!bankReady}
+      levelState={(stage) => { const done = stage <= prog.stage; const cur = stage === nextStage && prog.stage < RAWNAQ_STAGES; return { locked: !done && !cur, done, sub: done ? 'نجوت منها' : cur ? '20 · بلا خطأ' : 'مغلقة' }; }}
+      onPlay={askStart} />
   </div>);
 }
