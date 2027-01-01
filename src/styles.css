@@ -337,3 +337,15 @@ footer{display:flex;flex-direction:column;gap:4px;align-items:center}
 @keyframes kingdom-shake{0%,100%{margin-inline-start:0}25%{margin-inline-start:-7px}75%{margin-inline-start:7px}}
 @media(max-width:640px){.kingdoms-map{height:1040px}.kingdom-node{width:94%}.kingdom-castle{width:84px;height:84px}.kingdom-label b{font-size:14px}}
 @media(prefers-reduced-motion:reduce){.kingdom-node.current .kingdom-castle,.kingdom-traveler{animation:none}}
+
+/* v3.1 — دخول العب + تحديد مستوى اللعب */
+.play-entry{display:flex;gap:18px;align-items:center;flex-wrap:wrap;border:2px solid var(--gold);background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff}
+.play-entry h2{margin:0 0 4px;color:var(--gold)}
+.play-entry .muted{color:#dbe4ff;margin:0}
+.play-big{font-size:30px;font-weight:900;padding:20px 54px;border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+.play-entry-text{flex:1;min-width:240px}
+.play-levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;width:100%}
+.play-level{display:flex;flex-direction:column;gap:4px;align-items:center;padding:16px 10px;border-radius:12px;background:rgba(255,255,255,.07);border:2px solid var(--border);color:#fff;cursor:pointer;transition:.2s}
+.play-level b{font-size:20px}.play-level small{color:#cbd5e1}
+.play-level:hover{border-color:var(--gold);transform:translateY(-2px)}
+.play-level.active{border-color:var(--gold);background:rgba(212,175,55,.22);color:var(--gold)}

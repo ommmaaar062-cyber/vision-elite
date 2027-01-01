@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Icon, CHARACTER_AVATARS, Confetti, beep, buzz, BankLoading } from './shared.jsx';
+import { loadPlayLevel } from './play-level.js';
 import { CHARACTERS, CHAR_LEVELS, CHAR_PASS, charBandOfLevel, charLevelQuestions, charDailyQuestion,
   loadChar, saveChar, charStarsFor, applyCharLevel, applyCharDaily } from './data/characters.js';
 import { dayKey } from './features.js';
@@ -45,7 +46,7 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
     POOL_LOADERS[charId]().then((m) => setPool(m.default || m)).catch(() => setPoolError(true)); }} />;
 
   function startLevel(level) {
-    setSession({ kind: 'level', level, questions: charLevelQuestions(pool, charId, level), idx: 0, attempts: 0,
+    setSession({ kind: 'level', level, questions: charLevelQuestions(pool, charId, level, loadPlayLevel().shift), idx: 0, attempts: 0,
       picked: -1, state: 'ask', hintShown: false, correctCount: 0, coinsEarned: 0,
       speech: `المستوى ${level} — ${meta.bands[charBandOfLevel(level)]}. ركّز مليح!`, mood: 'idle' });
     setMode('play');

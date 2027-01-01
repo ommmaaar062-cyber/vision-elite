@@ -95,8 +95,9 @@ export const CHARACTER_IDS = Object.keys(CHARACTERS);
 // Level L draws from difficulty tier ceil(L/10); the tier pool is shuffled
 // once with a fixed seed and sliced, so levels never repeat questions
 // inside a band (pool has >= 50 questions per tier by validation).
-export function charLevelQuestions(pool, charId, level) {
-  const tier = charBandOfLevel(level) + 1;
+export function charLevelQuestions(pool, charId, level, tierShift = 0) {
+  const baseTier = charBandOfLevel(level) + 1;
+  const tier = tierShift >= 99 ? 5 : Math.min(5, Math.max(1, baseTier + tierShift));
   const tierPool = pool.filter((q) => q.diff === tier);
   const ordered = shuffle(tierPool, rng(seedFromStr(charId + '-tier-' + tier)));
   const start = ((level - 1) % 10) * CHAR_PER_LEVEL;

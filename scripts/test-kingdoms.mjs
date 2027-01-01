@@ -29,3 +29,13 @@ const full={shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(
 r=kingdomState(full);
 assert.equal(r.at(-1).unlocked,true); assert.equal(r.at(-1).current,true);
 console.log('test-kingdoms OK');
+// play level
+import { PLAY_LEVELS, loadPlayLevel, savePlayLevel, shiftedTier } from '../src/play-level.js';
+assert.deepEqual(PLAY_LEVELS.map(l=>l.name),['سهل','متوسط','صعب','أسطوري']);
+const st={d:{},getItem(k){return this.d[k]??null},setItem(k,v){this.d[k]=v}};
+assert.equal(loadPlayLevel(st).id,'medium');
+savePlayLevel('legendary',st); assert.equal(loadPlayLevel(st).id,'legendary');
+assert.equal(shiftedTier(2,5,PLAY_LEVELS[0]),1);
+assert.equal(shiftedTier(2,5,PLAY_LEVELS[2]),3);
+assert.equal(shiftedTier(2,5,PLAY_LEVELS[3]),5);
+console.log('test-play-level OK');

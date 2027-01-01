@@ -23,8 +23,11 @@ export const RIDDLES = ALL;
 export const RIDDLE_COUNT = ALL.length;
 
 // Deterministic option order per riddle+level so replays feel fresh but stable.
-export function levelRiddles(level) {
-  return ALL.filter((r) => r.level === level).map((r) => {
+export function levelRiddles(level, tierShift = 0) {
+  const band = bandOfLevel(level);
+  const targetBand = tierShift >= 99 ? 9 : Math.min(9, Math.max(0, band + tierShift));
+  const sourceLevel = targetBand * 10 + ((level - 1) % 10) + 1;
+  return ALL.filter((r) => r.level === sourceLevel).map((r) => {
     const options = shuffle([r.a, ...r.w], rng(level * 7919 + Number(r.id.slice(2)) * 104729));
     return { ...r, options, correct: options.indexOf(r.a) };
   });

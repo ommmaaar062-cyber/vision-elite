@@ -8,6 +8,7 @@ import { BADGES, Icon, Logo, beep, buzz, AvatarView, GrandmaAvatar, RawnaqAvatar
 import { CHARACTERS, CHARACTER_IDS } from './data/characters.js'; // v1.8 meta only; pools lazy per section
 import { KingdomsMap } from './kingdoms.jsx'; // v3.0 خريطة الممالك
 import { loadKingdoms, kingdomLocked } from './kingdoms.js';
+import { PLAY_LEVELS, loadPlayLevel, savePlayLevel } from './play-level.js';
 // v1.4.2 near-instant entry: every non-core screen is a lazy chunk.
 // v1.5.1: a failed chunk load (stale SW cache) auto-recovers once — purge
 // caches + reload — instead of landing on the error card.
@@ -171,7 +172,7 @@ export default function App() {
     // Omar's rule: a stage is ALWAYS exactly 10 questions (pass 8/10),
     // whatever entry point started it. Other modes keep their own sizes.
     const count = cfg.mode === 'stage' ? 10 : (cfg.count || 10);
-    const questions = (cfg.questions || pickQuestions(bank, { count, lang, category: cfg.category, diffRange: cfg.diffRange, seed: cfg.seed }))
+    const questions = (cfg.questions || pickQuestions(bank, { count, lang, category: cfg.category, diffRange: cfg.diffRange || (cfg.mode === 'random' ? loadPlayLevel().diffRange : undefined), seed: cfg.seed }))
       .slice(0, cfg.mode === 'stage' ? 10 : undefined);
     if (!questions.length) { say('لا توجد أسئلة كافية'); return; }
     setQuiz({ ...cfg, questions, idx: 0, answers: [], picked: null, startedAt: Date.now(), timeLeft: cfg.timerPerQ || null, finished: false, lifelines: freshLifelines(), lifelineUsed: [], removed: [], hintShown: false });
@@ -275,7 +276,7 @@ export default function App() {
         {view === 'social' && <Social {...{ T, lang, user, updateUser, say, setDb, sound, vibration: user.settings?.vibration !== false }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView: goView, user, updateUser, db, setDb, say, startQuiz }} />}
       </Suspense></main>
-      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.0.0 © {new Date().getFullYear()}</span>
+      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.1.0 © {new Date().getFullYear()}</span>
         <span dir="rtl" lang="ar">{T('officialAttribution')}</span>
         <span>{stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</span></footer>
       {salawatBanner && (<div className="salawat-banner" role="alert">
@@ -291,7 +292,10 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser, say }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-300') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-310') !== '1');
+  const [playLevel, setPlayLevel] = useState(() => loadPlayLevel());
+  const [showLevels, setShowLevels] = useState(false);
+  const chooseLevel = (id) => { const l = savePlayLevel(id); setPlayLevel(l); setShowLevels(false); say(`مستوى اللعب: ${l.name} — محفوظ`); setView('kingdoms'); };
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -312,6 +316,18 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 10, diffRange: tier.diff }); }}>{T('continueChallenge')}</button>
       <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
       <a className="btn" href="https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk"><Icon name="download" size={18} /> تحميل تطبيق أندرويد (APK)</a></div></div></section>
+    <section className="card play-entry" dir="rtl" lang="ar">
+      <button className="btn gold play-big" onClick={() => setShowLevels(!showLevels)}><Icon name="play" size={30} /> العب</button>
+      <div className="play-entry-text">
+        <h2>حدد مستوى اللعب</h2>
+        <p className="muted">مستواك الحالي: <b className="gold-text">{playLevel.name}</b> — {playLevel.desc}. يتحفظ ويأثر في صعوبة أسئلة الممالك المفتوحة.</p>
+      </div>
+      {showLevels && <div className="play-levels" role="radiogroup" aria-label="مستوى اللعب">
+        {PLAY_LEVELS.map((l) => <button key={l.id} role="radio" aria-checked={playLevel.id === l.id}
+          className={`play-level ${playLevel.id === l.id ? 'active' : ''}`} onClick={() => chooseLevel(l.id)}>
+          <b>{l.name}</b><small>{l.desc}</small></button>)}
+      </div>}
+    </section>
     <KingdomsMap setView={setView} say={say} />
     <section className="grid2">
       <div className="card"><h3><Icon name="star" /> {T('questionOfDay')}</h3>{!qotd && <p className="muted" dir="rtl" lang="ar">جاري تحميل بنك الأسئلة…</p>}{qotd && <><p>{qotd.text}</p>
@@ -321,8 +337,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.0.0:</b> خريطة الممالك — كل شخصية مملكتها، تبدأ عند الجدة شهيناز وتصعد حتى رونق الأسطورية، وما تنتقلش قبل إكمال مراحل مملكتك</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-300', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.1.0:</b> خريطة الممالك — الجدة شهيناز أولاً، بنفسج، إلياس، محمد شاهين، صالح، عمر، ورونق الأسطورية أخيراً — مع زر العب وتحديد مستوى اللعب</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-310', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="card social-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
       onClick={() => setView('social')} onKeyDown={(e) => { if (e.key === 'Enter') setView('social'); }}>
       <div className="row">

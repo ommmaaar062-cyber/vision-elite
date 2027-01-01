@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { loadPlayLevel } from './play-level.js';
 import { Icon, GrandmaAvatar, Confetti, beep, buzz } from './shared.jsx';
 import { BANDS, bandOfLevel, levelRiddles, dailyRiddle, loadShahinaz, saveShahinaz, bandComplete, starsFor, PASS_SCORE, RIDDLE_COUNT } from './data/riddles.js';
 import { dayKey } from './features.js';
@@ -28,7 +29,7 @@ export function Shahinaz({ T, sound, vibration, say, setView, db, setDb, user })
   const persist = (next) => { setProg(next); saveShahinaz(next); return next; };
 
   function startLevel(level) {
-    setSession({ kind: 'level', level, riddles: levelRiddles(level), idx: 0, attempts: 0, picked: -1,
+    setSession({ kind: 'level', level, riddles: levelRiddles(level, loadPlayLevel().shift), idx: 0, attempts: 0, picked: -1,
       state: 'ask', hintShown: false, correctCount: 0, coinsEarned: 0, speech: `المستوى ${level} — ${BANDS[bandOfLevel(level)]}. ركّز مليح يا وليدي!`, mood: 'idle' });
     setMode('play');
   }
