@@ -1,0 +1,31 @@
+import assert from 'node:assert';
+import { KINGDOMS, kingdomState, loadKingdoms, kingdomLocked } from '../src/kingdoms.js';
+
+assert.deepEqual(KINGDOMS.map(k=>k.id), ['shahinaz','banafsaj','ilyas','shaheen','saleh','omar','rawnaq'], 'order: grandma first, rawnaq last');
+assert.equal(KINGDOMS[0].difficulty.includes('سهل'), true);
+assert.equal(KINGDOMS.at(-1).difficulty, 'أسطوري ديكتاتوري');
+const lv=(n,best=5)=>Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,{best}]));
+// fresh: only shahinaz open
+let r=kingdomState({});
+assert.equal(r[0].unlocked,true); assert.equal(r[1].unlocked,false); assert.equal(r.at(-1).unlocked,false);
+assert.equal(r[0].current,true);
+// complete shahinaz 100 -> banafsaj opens, ilyas still locked
+r=kingdomState({shahinaz:{unlocked:100,levels:lv(100)}});
+assert.equal(r[0].complete,true); assert.equal(r[1].unlocked,true); assert.equal(r[2].unlocked,false);
+// partial does not open next
+r=kingdomState({shahinaz:{unlocked:50,levels:lv(49)}});
+assert.equal(r[1].unlocked,false);
+// grandfather: existing rawnaq progress stays unlocked even if earlier incomplete
+r=kingdomState({rawnaq:{stage:3,bestStage:3}});
+assert.equal(r.at(-1).unlocked,true);
+// saved ever-unlocked survives rawnaq reset to zero
+const store={d:{'ve-rawnaq-v1':JSON.stringify({stage:0,bestStage:0}),'ve-kingdoms-v1':JSON.stringify({unlocked:['shahinaz','rawnaq']})},
+ getItem(k){return this.d[k]??null},setItem(k,v){this.d[k]=v}};
+r=loadKingdoms(store);
+assert.equal(kingdomLocked(r,'rawnaq'),false);
+assert.equal(kingdomLocked(r,'banafsaj'),true);
+// complete chain to rawnaq
+const full={shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},shaheen:{levels:lv(50)},saleh:{levels:lv(50)},omar:{levels:lv(50)}};
+r=kingdomState(full);
+assert.equal(r.at(-1).unlocked,true); assert.equal(r.at(-1).current,true);
+console.log('test-kingdoms OK');

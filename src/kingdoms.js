@@ -1,0 +1,63 @@
+// v3.0 خريطة الممالك — كل شخصية مملكة، الصعوبة تصعد مملكة بعد مملكة،
+// ولا تنتقل للمملكة الموالية قبل إكمال مراحل المملكة الحالية كلها.
+// إكمال مملكة = اجتياز كل مراحلها (شخصيات 50×5 بحد 3/5، شهيناز (الأولى) 100×5
+// بحد 3/5، رونق 100×20 دون خطأ = اللقب). التقدم القديم محفوظ: أي مملكة
+// لعبت فيها قبل v3 تبقى مفتوحة للأبد (ve-kingdoms-v1)، حتى لو عادت رونق
+// بك إلى الصفر بقانونها الحديدي.
+export const KINGDOMS = [
+  { id: 'shahinaz', view: 'shahinaz', name: 'الجدة شهيناز', kingdom: 'مملكة أحجيات الجدة شهيناز', field: 'أحجيات شعبية ومنطقية — 500 أحجية', difficulty: 'سهل — البداية', level: 1, total: 100, color: '#d97706', color2: '#92400e', icon: 'grandma', rule: '100 مرحلة × 5 أحجيات — اجتزها كلها لفتح المملكة الموالية' },
+  { id: 'banafsaj', view: 'banafsaj', name: 'بنفسج', kingdom: 'مملكة بنفسج والتراث', field: 'الآثار والتراث الجزائري والعالمي', difficulty: 'سهل إلى متوسط', level: 2, total: 50, color: '#8e44ad', color2: '#5b2a86', icon: 'scroll', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
+  { id: 'ilyas', view: 'ilyas', name: 'إلياس', kingdom: 'مملكة إلياس والرياضة', field: 'كرة القدم والرياضة العالمية والجزائرية', difficulty: 'متوسط خفيف', level: 3, total: 50, color: '#1e9e57', color2: '#0f5c33', icon: 'trophy', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
+  { id: 'shaheen', view: 'shaheen', name: 'محمد شاهين', kingdom: 'مملكة محمد شاهين والقصص الدينية', field: 'قصص دينية والقرآن الكريم وأسئلة في الدين', difficulty: 'متوسط', level: 4, total: 50, color: '#0f9d6c', color2: '#065f46', icon: 'book', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
+  { id: 'saleh', view: 'saleh', name: 'صالح', kingdom: 'مملكة صالح والتقنيات', field: 'التقنيات والاختراعات والذكاء الاصطناعي', difficulty: 'متوسط إلى صعب', level: 5, total: 50, color: '#0e9594', color2: '#0a5c63', icon: 'chip', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
+  { id: 'omar', view: 'omar', name: 'عمر', kingdom: 'مملكة عمر والتسويق والاقتصاد', field: 'التسويق والاقتصاد والأعمال', difficulty: 'صعب', level: 6, total: 50, color: '#c9a227', color2: '#7a5c0e', icon: 'chart', rule: '50 مرحلة × 5 أسئلة مكتوبة — اجتزها كلها لفتح المملكة الموالية' },
+  { id: 'rawnaq', view: 'rawnaq', name: 'رونق', kingdom: 'مملكة رونق الديكتاتورية', field: 'قانون رونق الحديدي — لا مكان للخطأ', difficulty: 'أسطوري ديكتاتوري', level: 7, total: 100, color: '#dc2626', color2: '#450a0a', icon: 'crown', rule: '100 مرحلة × 20 سؤالاً، كلها صحيحة — خطأ واحد يعيدك إلى نقطة الصفر' },
+];
+export const KINGDOM_IDS = KINGDOMS.map((k) => k.id);
+export const KINGDOMS_KEY = 've-kingdoms-v1';
+
+const passedCount = (prog, total) => {
+  let n = 0; const levels = prog?.levels || {};
+  for (let l = 1; l <= total; l++) if ((levels[l]?.best || 0) >= 3) n++;
+  return n;
+};
+// progress: {banafsaj:{unlocked,levels,title},...,shahinaz:{...},rawnaq:{stage,bestStage,title}}
+export function kingdomState(progress = {}, savedUnlocked = []) {
+  const saved = new Set(savedUnlocked);
+  const rows = KINGDOMS.map((k) => {
+    const p = progress[k.id] || {};
+    const done = k.id === 'rawnaq' ? Math.min(p.stage || 0, 100) : passedCount(p, k.total);
+    const complete = k.id === 'rawnaq' ? !!(p.title || (p.stage || 0) >= 100) : done >= k.total;
+    const hasProgress = complete || done > 0 || (p.unlocked || 1) > 1 || (p.bestStage || 0) > 0 || !!p.title;
+    return { ...k, done, complete, hasProgress, pct: Math.round((done / k.total) * 100) };
+  });
+  rows.forEach((r, i) => {
+    r.unlocked = i === 0 || rows[i - 1].complete || r.hasProgress || saved.has(r.id);
+    r.current = r.unlocked && !r.complete && rows.slice(0, i).every((x) => x.complete || !x.unlocked || x.hasProgress === false) && i === rows.findIndex((x) => x.unlocked && !x.complete);
+  });
+  // current = first unlocked incomplete kingdom on the path
+  const cur = rows.findIndex((r) => r.unlocked && !r.complete);
+  rows.forEach((r, i) => { r.current = i === cur; });
+  return rows;
+}
+export function readKingdomProgress(storage = localStorage) {
+  const read = (key) => { try { return JSON.parse(storage.getItem(key) || '{}'); } catch { return {}; } };
+  const progress = {};
+  for (const id of ['banafsaj', 'saleh', 'ilyas', 'omar', 'shaheen']) progress[id] = read('ve-char-' + id + '-v1');
+  progress.shahinaz = read('ve-shahinaz-v1');
+  progress.rawnaq = read('ve-rawnaq-v1');
+  const saved = read(KINGDOMS_KEY);
+  return { progress, savedUnlocked: Array.isArray(saved.unlocked) ? saved.unlocked : [] };
+}
+// Compute + persist ever-unlocked kingdoms (grandfathering + permanent unlock).
+export function loadKingdoms(storage = localStorage) {
+  const { progress, savedUnlocked } = readKingdomProgress(storage);
+  const rows = kingdomState(progress, savedUnlocked);
+  const ever = [...new Set([...savedUnlocked, ...rows.filter((r) => r.unlocked).map((r) => r.id)])];
+  try { storage.setItem(KINGDOMS_KEY, JSON.stringify({ unlocked: ever, v: 3 })); } catch {}
+  return rows;
+}
+export const kingdomLocked = (rows, view) => {
+  const r = rows.find((x) => x.view === view);
+  return r ? !r.unlocked : false;
+};

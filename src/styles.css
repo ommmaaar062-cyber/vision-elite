@@ -298,3 +298,42 @@ footer{display:flex;flex-direction:column;gap:4px;align-items:center}
 .social-comment-form input{flex:1;min-width:0}
 .social-viewer{position:fixed;inset:0;z-index:60;background:rgba(4,10,28,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .social-viewer img{max-width:100%;max-height:78vh;border-radius:8px;border:1px solid var(--gold)}
+
+/* v3.0 — خريطة الممالك (شهيناز أولاً سهل، رونق أسطوري أخيراً) */
+.kingdoms-wrap{margin-bottom:18px}
+.kingdoms-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.kingdoms-head h2{display:flex;gap:8px;align-items:center;margin:0 0 6px}
+.kingdoms-head p{max-width:720px;margin:0 0 10px;line-height:1.8}
+.kingdoms-map{position:relative;height:980px;margin:8px 0 16px;border:1px solid var(--gold);border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,rgba(212,175,55,.22),transparent 55%),radial-gradient(ellipse at 15% 45%,rgba(142,68,173,.20),transparent 50%),radial-gradient(ellipse at 85% 75%,rgba(220,38,38,.18),transparent 50%),linear-gradient(180deg,var(--navy2),var(--navy) 55%,#2a0a0a)}
+.kingdoms-map.compact{height:860px}
+.kingdoms-path{position:absolute;inset:0;width:100%;height:100%}
+.kingdom-node{position:absolute;transform:translateY(-50%);display:flex;align-items:center;gap:10px;width:min(430px,86%);z-index:2}
+.kingdom-node.side-r{inset-inline-start:4%;flex-direction:row}
+.kingdom-node.side-l{inset-inline-end:4%;flex-direction:row-reverse;text-align:start}
+.kingdom-castle{position:relative;flex:none;width:104px;height:104px;border-radius:14px;border:3px solid var(--k);background:linear-gradient(160deg,var(--k),var(--k2));cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(0,0,0,.45);transition:.25s;color:#fff}
+.kingdom-castle:hover{transform:translateY(-3px) scale(1.03)}
+.kingdom-node.current .kingdom-castle{border-color:var(--gold);box-shadow:0 0 0 4px rgba(212,175,55,.35),0 12px 30px rgba(0,0,0,.5);animation:kingdom-pulse 1.6s ease-in-out infinite}
+.kingdom-node.selected .kingdom-castle{outline:3px solid #fff;outline-offset:2px}
+.kingdom-node.locked .kingdom-castle{filter:grayscale(.85);opacity:.62}
+.kingdom-node.complete .kingdom-castle{border-color:var(--ok)}
+.kingdom-avatar{display:inline-flex;border-radius:10px;overflow:hidden}
+.kingdom-flag{position:absolute;top:-12px;inset-inline-end:-12px;width:34px;height:34px;border-radius:9px;background:var(--gold);color:#1a1400;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.kingdom-node.locked .kingdom-flag{background:#64748b;color:#fff}
+.kingdom-node.complete .kingdom-flag{background:var(--ok);color:#fff}
+.kingdom-num{position:absolute;bottom:-10px;inset-inline-start:-10px;min-width:30px;height:30px;padding:0 6px;border-radius:8px;background:var(--navy);color:var(--gold);border:2px solid var(--gold);font-weight:900;display:flex;align-items:center;justify-content:center}
+.kingdom-label{flex:1;text-align:start;background:rgba(10,31,68,.88);color:#fff;border:1px solid var(--k);border-radius:12px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;backdrop-filter:blur(3px)}
+.kingdom-label b{font-size:16px}.kingdom-label small{color:#cbd5e1}
+.kingdom-node.locked .kingdom-label{opacity:.72}
+.kingdom-bar{display:block;height:8px;background:rgba(255,255,255,.16);border-radius:999px;overflow:hidden;margin-top:4px}
+.kingdom-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--k),var(--gold));transition:width .5s}
+.kingdom-traveler{position:absolute;left:50%;transform:translate(-50%,-50%);z-index:3;width:42px;height:42px;border-radius:10px;background:var(--gold);color:#1a1400;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.5);transition:top .7s ease;animation:kingdom-bob .35s ease-in-out infinite alternate}
+.kingdom-detail{border:2px solid var(--k);background:linear-gradient(160deg,var(--surface),var(--surface2))}
+.kingdom-detail-head{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.kingdom-detail h3{margin:0 0 4px;font-size:22px}
+.kingdom-progress i{background:linear-gradient(90deg,var(--k2),var(--k),var(--gold))}
+@keyframes kingdom-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes kingdom-bob{from{margin-top:-4px}to{margin-top:4px}}
+.kingdom-node.shake{animation:kingdom-shake .45s ease}
+@keyframes kingdom-shake{0%,100%{margin-inline-start:0}25%{margin-inline-start:-7px}75%{margin-inline-start:7px}}
+@media(max-width:640px){.kingdoms-map{height:1040px}.kingdom-node{width:94%}.kingdom-castle{width:84px;height:84px}.kingdom-label b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.kingdom-node.current .kingdom-castle,.kingdom-traveler{animation:none}}

@@ -6,6 +6,8 @@ import { loadDb, saveDb, notify } from './store.js';
 import { dayKey, lastNDays, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, freshLifelines, SALAWAT_TEXT, salawatDue, nextSalawatAt, DHIKR_PRESETS } from './features.js'; // v1.4.3: lastNDays/nextSalawatAt/DHIKR_PRESETS were dropped in the v1.4.2 split — Home threw after splash (blue screen)
 import { BADGES, Icon, Logo, beep, buzz, AvatarView, GrandmaAvatar, RawnaqAvatar, CHARACTER_AVATARS, seedFromStr, pickQuestions, EMPTY_BANK, BankLoading } from './shared.jsx';
 import { CHARACTERS, CHARACTER_IDS } from './data/characters.js'; // v1.8 meta only; pools lazy per section
+import { KingdomsMap } from './kingdoms.jsx'; // v3.0 خريطة الممالك
+import { loadKingdoms, kingdomLocked } from './kingdoms.js';
 // v1.4.2 near-instant entry: every non-core screen is a lazy chunk.
 // v1.5.1: a failed chunk load (stale SW cache) auto-recovers once — purge
 // caches + reload — instead of landing on the error card.
@@ -112,7 +114,9 @@ export default function App() {
   const [, setLangTick] = useState(0);
   useEffect(() => { if (lang !== 'ar') loadLang(lang).then(() => setLangTick((n) => n + 1)); }, [lang]); // fr/en strings lazy
   const BANK_VIEWS = ['stages', 'play', 'categories', 'review', 'flashcards', 'search', 'admin', 'assistant', 'profile', 'rawnaq'];
-  const goView = (v) => { if (BANK_VIEWS.includes(v)) loadBank(); setView(v); };
+  const goView = (v) => { // v3.0: مملكة مغلقة ما تتفتحش قبل إكمال السابقة
+    if (kingdomLocked(loadKingdoms(), v)) { say('هذي المملكة مغلقة — كمّل مراحل المملكة السابقة كلها في خريطة الممالك أولاً'); setView('kingdoms'); return; }
+    if (BANK_VIEWS.includes(v)) loadBank(); setView(v); };
   useEffect(() => { // v1.4 salawat reminder: fires while app is open, deferred during a quiz
     if (!user) return;
     if (!user.salawatLastAt) { updateUser((u) => ({ ...u, salawatLastAt: Date.now() })); return; }
@@ -222,7 +226,7 @@ export default function App() {
 
   const myNotifs = db.notifications.filter((n) => n.userId === user.id);
   const unread = myNotifs.filter((n) => !n.read).length;
-  const nav = [['home', 'home', T('home')], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['shahinaz', 'grandma', T('shahinaz')], ['rawnaq', 'crown', T('rawnaq')], ['banafsaj', 'scroll', T('banafsaj')], ['saleh', 'chip', T('saleh')], ['ilyas', 'trophy', T('ilyas')], ['omar', 'chart', T('omarChar')], ['shaheen', 'book', T('shaheen')], ['social', 'users', T('social')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
+  const nav = [['home', 'home', T('home')], ['kingdoms', 'map', 'خريطة الممالك'], ['stages', 'map', T('stages')], ['play', 'play', T('play')], ['social', 'users', T('social')], ['categories', 'globe', T('categories')], ['leaderboard', 'trophy', T('leaderboard')], ['library', 'book', T('library')], ['assistant', 'spark', T('assistant')], ['search', 'search', T('search')], ['review', 'refresh', T('reviewMistakes')], ['flashcards', 'layers', T('flashcards')], ['stats', 'chart', T('myStats')], ['tasbih', 'beads', T('tasbih')], ['profile', 'user', T('profile')], ['settings', 'gear', T('settings')]];
   if (['admin', 'moderator', 'editor'].includes(user.role)) nav.push(['admin', 'scale', T('admin')]);
 
   return (
@@ -248,7 +252,8 @@ export default function App() {
         <span dir="rtl" lang="ar">تعذّر تحميل بنك الأسئلة. تحقق من الاتصال.</span>
         {bankError && <button className="btn small gold" onClick={loadBank}>حاول مجدداً</button>}</div>)}
       <main><Suspense fallback={<ScreenFallback />}>
-        {view === 'home' && <Home {...{ user, T, lang, stats, bank, qotd, setView: goView, startQuiz, db, setFlashCat, updateUser }} />}
+        {view === 'home' && <Home {...{ user, T, lang, stats, bank, qotd, setView: goView, startQuiz, db, setFlashCat, updateUser, say }} />}
+        {view === 'kingdoms' && <div className="page"><KingdomsMap setView={goView} say={say} /></div>}
         {view === 'stages' && <Stages {...{ user, T, lang, startQuiz }} />}
         {view === 'play' && <Play {...{ T, lang, startQuiz, bank, say, user, db, setDb }} />}
         {view === 'categories' && <Categories {...{ T, lang, stats, startQuiz, bank, setView: goView, setFlashCat }} />}
@@ -270,7 +275,7 @@ export default function App() {
         {view === 'social' && <Social {...{ T, lang, user, updateUser, say, setDb, sound, vibration: user.settings?.vibration !== false }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView: goView, user, updateUser, db, setDb, say, startQuiz }} />}
       </Suspense></main>
-      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE © {new Date().getFullYear()}</span>
+      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.0.0 © {new Date().getFullYear()}</span>
         <span dir="rtl" lang="ar">{T('officialAttribution')}</span>
         <span>{stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</span></footer>
       {salawatBanner && (<div className="salawat-banner" role="alert">
@@ -285,8 +290,8 @@ export default function App() {
 }
 
 
-function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-201') !== '1');
+function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser, say }) {
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-300') !== '1');
   const today = dayKey(); const streak = streakOf(user.daily, today);
   const goal = user.settings?.dailyGoal || 20; const todayCount = user.daily?.[today]?.answered || 0;
   const goalPct = Math.min(100, Math.round((todayCount / goal) * 100));
@@ -307,54 +312,7 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         startQuiz({ mode: 'stage', stage: s, title: `${T('stages')} ${s}`, count: 10, diffRange: tier.diff }); }}>{T('continueChallenge')}</button>
       <button className="btn" onClick={() => setView('stages')}>{T('stageMap')}</button>
       <a className="btn" href="https://github.com/ommmaaar062-cyber/vision-elite/releases/download/v1.0-android/vision-elite.apk"><Icon name="download" size={18} /> تحميل تطبيق أندرويد (APK)</a></div></div></section>
-    <section className="card grandma-hero grandma-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
-      onClick={() => setView('shahinaz')} onKeyDown={(e) => { if (e.key === 'Enter') setView('shahinaz'); }}>
-      <div className="grandma-stage"><GrandmaAvatar size={92} mood="happy" /></div>
-      <div className="grandma-hero-text">
-        <h2>أحجيات الجدة شهيناز</h2>
-        <div className="speech-bubble">{shahinazDailyDone ? 'أحجية اليوم تحلّت، برافو! ارجع غدوة لوحدة جديدة، ولا كمّل المستويات.' : 'أهلاً بيك يا وليدي! عندي ليك أحجية جديدة اليوم، و100 مستوى يستناو فيك.'}</div>
-        <div className="row wrap">
-          <span className="pill gold">{shahinazDailyDone ? 'أحجية اليوم: كملت' : 'أحجية اليوم: جديدة!'}</span>
-          <span className="pill">المستوى المفتوح: {shahinazProg.unlocked} / 100</span>
-          <span className="pill">{shahinazProg.coins} عملة</span>
-          <button className="btn gold" onClick={(e) => { e.stopPropagation(); setView('shahinaz'); }}>العب مع الجدة شهيناز</button>
-        </div>
-      </div>
-    </section>
-    <section className="card rawnaq-hero rawnaq-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
-      onClick={() => setView('rawnaq')} onKeyDown={(e) => { if (e.key === 'Enter') setView('rawnaq'); }}>
-      <div className="rawnaq-stage"><RawnaqAvatar size={92} mood="stern" /></div>
-      <div className="grandma-hero-text">
-        <h2>مملكة رونق الديكتاتورية</h2>
-        <div className="speech-bubble rawnaq-bubble">قانوني حديدي: 20 سؤالاً في كل مرحلة، وخطأ واحد يعيدك إلى نقطة الصفر. هل تجرؤ على دخول مملكتي؟</div>
-        <div className="row wrap">
-          <span className="pill gold">{rawnaqProg.title ? 'الناجي من ديكتاتورية رونق' : rawnaqProg.stage === 0 ? 'أنت عند نقطة الصفر' : `أنجزت ${rawnaqProg.stage} / 100 مرحلة`}</span>
-          <span className="pill">نقاط رونق: {rawnaqProg.points}</span>
-          <span className="pill">أفضل مرحلة: {rawnaqProg.bestStage} / 100</span>
-          <button className="btn rawnaq-btn" onClick={(e) => { e.stopPropagation(); setView('rawnaq'); }}>ادخل مملكة رونق</button>
-        </div>
-      </div>
-    </section>
-    <h2 dir="rtl" lang="ar">شخصيات VISION ELITE</h2>
-    <section className="grid2" dir="rtl" lang="ar">
-      {CHARACTER_IDS.map((cid) => { const meta = CHARACTERS[cid]; const A = CHARACTER_AVATARS[cid];
-        const cp = (() => { try { const r = JSON.parse(localStorage.getItem('ve-char-' + cid + '-v1') || '{}');
-          return { unlocked: r.unlocked || 1, coins: r.coins ?? 50, title: !!r.title, daily: r.daily || {} }; }
-          catch { return { unlocked: 1, coins: 50, title: false, daily: {} }; } })();
-        return (<section key={cid} className="card char-home-card" role="button" tabIndex={0}
-          style={{ '--char': meta.color, '--char2': meta.color2 }}
-          onClick={() => setView(cid)} onKeyDown={(e) => { if (e.key === 'Enter') setView(cid); }}>
-          <div className="char-home-head"><div className="grandma-stage"><A size={76} mood="happy" /></div>
-            <div><h3>{meta.title}</h3><p className="muted" style={{ color: '#dbe4ff' }}>{meta.field}</p></div></div>
-          <div className="speech-bubble char-bubble">{meta.greetings[0]}</div>
-          <div className="row wrap">
-            <span className="pill gold">{cp.title ? meta.badgeTitle : `المستوى المفتوح: ${Math.min(cp.unlocked, 50)} / 50`}</span>
-            <span className="pill">{cp.coins} عملة</span>
-            <span className="pill">{cp.daily.lastDone === today ? 'سؤال اليوم: كمل' : 'سؤال اليوم: جديد!'}</span>
-            <button className="btn gold" onClick={(e) => { e.stopPropagation(); setView(cid); }}>العب مع {meta.name}</button>
-          </div>
-        </section>); })}
-    </section>
+    <KingdomsMap setView={setView} say={say} />
     <section className="grid2">
       <div className="card"><h3><Icon name="star" /> {T('questionOfDay')}</h3>{!qotd && <p className="muted" dir="rtl" lang="ar">جاري تحميل بنك الأسئلة…</p>}{qotd && <><p>{qotd.text}</p>
         <button className="btn gold" onClick={() => startQuiz({ mode: 'qotd', title: T('questionOfDay'), questions: [qotd] })}>{T('start')}</button></>}</div>
@@ -363,8 +321,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v2.0.1:</b> {T('whatsNew20')}</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-201', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.0.0:</b> خريطة الممالك — كل شخصية مملكتها، تبدأ عند الجدة شهيناز وتصعد حتى رونق الأسطورية، وما تنتقلش قبل إكمال مراحل مملكتك</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-300', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="card social-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
       onClick={() => setView('social')} onKeyDown={(e) => { if (e.key === 'Enter') setView('social'); }}>
       <div className="row">
