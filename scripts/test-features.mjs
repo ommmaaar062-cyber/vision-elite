@@ -125,12 +125,14 @@ ok(mig.points === 777 && mig.settings.salawatEnabled === true && mig.settings.sa
   const { CHARACTERS, CHARACTER_IDS, OPEN_CHARACTER_IDS, CHAR_LEVELS, charBandOfLevel, charLevelQuestions, charDailyQuestion,
     charStarsFor, freshChar, applyCharLevel, applyCharDaily, charBandComplete } = await import('../src/data/characters.js');
   const { readFileSync } = await import('node:fs');
-  ok(CHARACTER_IDS.length === 5 && OPEN_CHARACTER_IDS.length === 5 && OPEN_CHARACTER_IDS.includes('shaheen') && !CHARACTERS.shaheen.closed && CHAR_LEVELS === 50, 'characters: shaheen playable, 5 characters x 50 stages x 1 question');
+  ok(CHARACTER_IDS.length === 8 && OPEN_CHARACTER_IDS.length === 8 && ['shaheen','panda','khawla','yaqin'].every((id) => OPEN_CHARACTER_IDS.includes(id)) && CHAR_LEVELS === 50, 'characters: v4 panda/khawla/yaqin added, 8 characters x 50 stages x 1 question');
   ok(charBandOfLevel(1) === 0 && charBandOfLevel(10) === 0 && charBandOfLevel(11) === 1 && charBandOfLevel(50) === 4, 'characters band mapping');
   ok(charStarsFor(1) === 3 && charStarsFor(0) === 0, 'characters stars: 1 correct = pass');
   for (const cid of CHARACTER_IDS) {
     const pool = JSON.parse(readFileSync(new URL('../src/data/char-' + cid + '.json', import.meta.url), 'utf8'));
-    ok(pool.length >= 400, cid + ' pool >= 400 (' + pool.length + ')');
+    ok(pool.length >= 75, cid + ' pool >= 75 (' + pool.length + ')');
+    ok(new Set(pool.map((q) => q.q)).size === pool.length && pool.every((q) => q.w.length === 3 && new Set([q.a, ...q.w]).size === 4 && q.hint && q.why && q.type && q.diff >= 1 && q.diff <= 5), cid + ' pool written options/hints/explanations valid');
+    if (['panda','khawla','yaqin'].includes(cid)) ok(pool.length === 75 && [1,2,3,4,5].every((d) => pool.filter((q) => q.diff === d).length === 15), cid + ' v4 pool 75 = 15 per difficulty');
     const lv = charLevelQuestions(pool, cid, 1);
     ok(lv.length === 1 && lv.every((q) => q.options.length === 4 && q.options[q.correct] === q.a), cid + ' stage = 1 question, correct wired');
     ok(charLevelQuestions(pool, cid, 37).map((q) => q.q).join() === charLevelQuestions(pool, cid, 37).map((q) => q.q).join(), cid + ' level deterministic');

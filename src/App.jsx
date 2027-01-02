@@ -5,7 +5,7 @@ import { t, loadLang } from './i18n.js';
 import { loadDb, saveDb, notify } from './store.js';
 import { dayKey, lastNDays, streakOf, recordActivity, reviewAdd, reviewGrade, dueIds, masteryPct, freshLifelines, SALAWAT_TEXT, salawatDue, nextSalawatAt, DHIKR_PRESETS } from './features.js'; // v1.4.3: lastNDays/nextSalawatAt/DHIKR_PRESETS were dropped in the v1.4.2 split — Home threw after splash (blue screen)
 import { BADGES, Icon, Logo, beep, buzz, AvatarView, GrandmaAvatar, RawnaqAvatar, CHARACTER_AVATARS, seedFromStr, pickQuestions, EMPTY_BANK, BankLoading } from './shared.jsx';
-import { CHARACTERS, OPEN_CHARACTER_IDS } from './data/characters.js'; // v3.4.2 محمد شاهين مملكة قابلة للعب بعد إلياس
+import { CHARACTERS, OPEN_CHARACTER_IDS } from './data/characters.js'; // v4.0.0 +باندا/خولة/يقين، محمد شاهين بعد إلياس
 import { KingdomsMap } from './kingdoms.jsx'; // v3.0 خريطة الممالك
 import { loadKingdoms, kingdomLocked } from './kingdoms.js';
 import { PLAY_LEVELS, loadPlayLevel, savePlayLevel } from './play-level.js';
@@ -116,7 +116,7 @@ export default function App() {
   const [, setLangTick] = useState(0);
   useEffect(() => { if (lang !== 'ar') loadLang(lang).then(() => setLangTick((n) => n + 1)); }, [lang]); // fr/en strings lazy
   const BANK_VIEWS = ['stages', 'play', 'categories', 'review', 'flashcards', 'search', 'admin', 'assistant', 'profile', 'rawnaq'];
-  const goView = (v) => { // v3.4.2: محمد شاهين يفتح بعد إكمال إلياس، وصالح بعده
+  const goView = (v) => { // v4.0.0: الفتح متسلسل بترتيب الممالك العشر، رونق أخيراً
     if (kingdomLocked(loadKingdoms(), v)) { say('هذي المملكة مغلقة — كمّل مراحل المملكة السابقة كلها في خريطة الممالك أولاً'); setView('kingdoms'); return; }
     if (BANK_VIEWS.includes(v)) loadBank(); setView(v); };
   useEffect(() => { // v1.4 salawat reminder: fires while app is open, deferred during a quiz
@@ -284,7 +284,7 @@ export default function App() {
         {view === 'social' && <Social {...{ T, lang, user, updateUser, say, setDb, sound, vibration: user.settings?.vibration !== false }} />}
         {view === 'quiz' && quiz && <Quiz {...{ quiz, setQuiz, T, lang, sound, vibration: user.settings?.vibration !== false, finishQuiz, setView: goView, user, updateUser, db, setDb, say, startQuiz }} />}
       </Suspense></main>
-      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v3.4.2 © {new Date().getFullYear()}</span>
+      <footer><span className="footer-brand"><Logo size={22} /> VISION ELITE v4.0.0 © {new Date().getFullYear()}</span>
         <span dir="rtl" lang="ar">{T('officialAttribution')}</span>
         <span>{stats.total.toLocaleString()} {T('questions')} · {T('targetNote')}</span></footer>
       {salawatBanner && (<div className="salawat-banner" role="alert">
@@ -300,7 +300,7 @@ export default function App() {
 
 
 function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFlashCat, updateUser, say }) {
-  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-342') !== '1');
+  const [showNew, setShowNew] = useState(() => localStorage.getItem('ve-whatsnew-400') !== '1');
   const [playLevel, setPlayLevel] = useState(() => loadPlayLevel());
   const [showLevels, setShowLevels] = useState(false);
   const chooseLevel = (id) => { const l = savePlayLevel(id); setPlayLevel(l); setShowLevels(false); say(`مستوى اللعب: ${l.name} — محفوظ`); setView('kingdoms'); };
@@ -345,8 +345,8 @@ function Home({ user, T, lang, stats, bank, qotd, setView, startQuiz, db, setFla
         <p className="muted">العربية: {(stats.byLang.ar || 0).toLocaleString()} · Français: {(stats.byLang.fr || 0).toLocaleString()} · English: {(stats.byLang.en || 0).toLocaleString()}</p>
         <p className="muted small">{T('targetNote')}</p></div>
     </section>
-    {showNew && <section className="banner"><span><b>{T('whatsNew')} v3.4.2:</b> مملكة محمد شاهين ولات قابلة للعب: 50 مرحلة × سؤال واحد ديني وقرآني، لا تفتح إلا بعد إكمال مملكة إلياس كلها، وبعدها تفتح مملكة صالح</span>
-      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-342', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
+    {showNew && <section className="banner"><span><b>{T('whatsNew')} v4.0.0:</b> ثلاث ممالك جديدة: باندا في التاريخ الإسلامي والجغرافيا، خولة في المحاسبة والاقتصاد الإسلامي، ويقين في الطب — كل وحدة 50 مرحلة × سؤال واحد، وداخل كل مملكة كل مرحلة بيت تدخله</span>
+      <button className="btn small gold" aria-label={T('dismiss')} onClick={() => { localStorage.setItem('ve-whatsnew-400', '1'); setShowNew(false); }}><Icon name="check" size={16} /></button></section>}
     <section className="card social-home-card" dir="rtl" lang="ar" role="button" tabIndex={0}
       onClick={() => setView('social')} onKeyDown={(e) => { if (e.key === 'Enter') setView('social'); }}>
       <div className="row">

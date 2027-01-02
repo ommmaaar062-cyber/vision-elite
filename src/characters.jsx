@@ -7,7 +7,7 @@ import { dayKey } from './features.js';
 import { notify } from './store.js';
 import { KingdomInnerMap } from './kingdom-inner.jsx';
 
-// أقسام الشخصيات (بنفسج/إلياس/محمد شاهين/صالح/عمر؛ محمد شاهين يفتح بعد إلياس v3.4.2) —
+// أقسام الشخصيات الثماني (v4.0.0: +باندا/خولة/يقين؛ محمد شاهين يفتح بعد إلياس) —
 // 50 مرحلة × سؤال واحد مكتوب، الصح = نجاح، hints, coins, badges, daily
 // question. Question pool lazy-loads per character (dynamic JSON import).
 const POOL_LOADERS = {
@@ -16,6 +16,9 @@ const POOL_LOADERS = {
   ilyas: () => import('./data/char-ilyas.json'),
   omar: () => import('./data/char-omar.json'),
   shaheen: () => import('./data/char-shaheen.json'),
+  panda: () => import('./data/char-panda.json'),
+  khawla: () => import('./data/char-khawla.json'),
+  yaqin: () => import('./data/char-yaqin.json'),
 };
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
 const HINT_COST = 5;
@@ -218,6 +221,6 @@ export function CharacterSection({ charId, sound, vibration, say, setView, db, s
       currentLevel={Math.min(prog.unlocked, CHAR_LEVELS)} badgeBands={prog.badges}
       levelState={(level) => { const rec = prog.levels[level]; return { locked: level > prog.unlocked, done: (rec?.best || 0) >= CHAR_PASS, stars: rec?.stars || 0, sub: level > prog.unlocked ? 'مغلقة' : (rec?.best || 0) >= CHAR_PASS ? 'سؤال صحيح' : 'سؤال واحد' }; }}
       onPlay={startLevel} />
-    <p className="muted small center">كل مرحلة فيها سؤال واحد: جاوب صح تفتح المرحلة الموالية وتمشي خطوة في خريطة المملكة. كي تغلط يتبدل السؤال بسؤال جديد. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مراحل كاملة تمنحك وساماً و50 عملة، وإكمال المرحلة {CHAR_LEVELS} يمنحك لقب «{meta.badgeTitle}».</p>
+    <p className="muted small center">كل مرحلة بيت فيه سؤال واحد: ادخل البيت، جاوب صح تفتح البيت الموالي وتمشي خطوة في خريطة المملكة. كي تغلط يتبدل السؤال بسؤال جديد. التلميح بـ{HINT_COST} عملات، وكل مجموعة 10 مراحل كاملة تمنحك وساماً و50 عملة، وإكمال المرحلة {CHAR_LEVELS} يمنحك لقب «{meta.badgeTitle}».</p>
   </div>);
 }

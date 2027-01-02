@@ -412,4 +412,78 @@ export function ShaheenAvatar({ size = 96, mood = 'idle' }) {
     {mood === 'celebrate' && <path d="M18 52l1.4 3.6L23 57l-3.6 1.4L18 62l-1.4-3.6L13 57l3.6-1.4z" fill="#d4af37" />}
   </CharShell>);
 }
-export const CHARACTER_AVATARS = { banafsaj: BanafsajAvatar, saleh: SalehAvatar, ilyas: IlyasAvatar, omar: OmarAvatar, shaheen: ShaheenAvatar };
+
+// باندا — panda explorer: bamboo, map scroll, crescent badge (تاريخ إسلامي وجغرافيا).
+export function PandaAvatar({ size = 96, mood = 'idle' }) {
+  const happy = mood === 'happy' || mood === 'celebrate';
+  return (<CharShell size={size} mood={mood} label="باندا" bg="#0b3d24" ring="#4ade80">
+    <path d="M14 118V34M22 118V46M98 118V40M106 118V28" stroke="#16a34a" strokeWidth="5" strokeLinecap="round" opacity=".65" />
+    <path d="M14 52q-10-8-12-18 12 2 16 12zM106 46q10-8 12-18-12 2-16 12zM22 70q-11-5-15-15 12 0 17 9z" fill="#22c55e" opacity=".8" />
+    <path d="M28 118c4-16 16-24 32-24s28 8 32 24z" fill="#14532d" />
+    <path d="M44 96h32l-16 22z" fill="#fef3c7" />
+    <circle cx="60" cy="106" r="5" fill="#d4af37" stroke="#92400e" strokeWidth="1.6" />
+    <path d="M62 102.5a3.6 3.6 0 1 0 2.4 6 4.4 4.4 0 1 1-2.4-6z" fill="#14532d" />
+    {/* ears + head */}
+    <circle cx="34" cy="34" r="13" fill="#1c1c28" /><circle cx="86" cy="34" r="13" fill="#1c1c28" />
+    <circle cx="34" cy="34" r="6" fill="#3f3f52" /><circle cx="86" cy="34" r="6" fill="#3f3f52" />
+    <ellipse cx="60" cy="62" rx="30" ry="28" fill="#ffffff" />
+    <ellipse cx="47" cy="58" rx="8.5" ry="11" fill="#1c1c28" transform="rotate(-18 47 58)" />
+    <ellipse cx="73" cy="58" rx="8.5" ry="11" fill="#1c1c28" transform="rotate(18 73 58)" />
+    {mood === 'celebrate'
+      ? <path d="M42 58q5-6 10 0M68 58q5-6 10 0" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" />
+      : <><circle cx="48" cy="57" r="3.2" fill="#fff" /><circle cx="72" cy="57" r="3.2" fill="#fff" />
+        <circle cx="48" cy="57" r="1.6" fill="#1c1c28" /><circle cx="72" cy="57" r="1.6" fill="#1c1c28" /></>}
+    <ellipse cx="60" cy="70" rx="5" ry="3.6" fill="#1c1c28" />
+    <path d={happy ? 'M50 78q10 8 20 0' : mood === 'think' ? 'M52 80q8-4 16 0' : 'M51 78q9 6 18 0'} fill="none" stroke="#1c1c28" strokeWidth="2.6" strokeLinecap="round" />
+    <ellipse cx="40" cy="72" rx="5" ry="3" fill="#f0a08a" opacity=".55" /><ellipse cx="80" cy="72" rx="5" ry="3" fill="#f0a08a" opacity=".55" />
+    {/* map scroll */}
+    <g transform="translate(94 96) rotate(10)"><rect x="-11" y="-14" width="22" height="28" rx="3" fill="#fef3c7" stroke="#b45309" strokeWidth="2" />
+      <path d="M-6-7q6-4 12 0M-6 0q6 4 12 0M-6 7q6-4 12 0" fill="none" stroke="#16a34a" strokeWidth="1.8" /><circle cx="3" cy="3" r="2.2" fill="#dc2626" /></g>
+    {mood === 'celebrate' && <path d="M20 24l1.4 3.6L25 29l-3.6 1.4L20 34l-1.4-3.6L15 29l3.6-1.4z" fill="#d4af37" />}
+  </CharShell>);
+}
+// خولة — accounting & Islamic economy: amber hijab, ledger, balance scale.
+export function KhawlaAvatar({ size = 96, mood = 'idle' }) {
+  return (<CharShell size={size} mood={mood} label="خولة" bg="#451a03" ring="#f59e0b">
+    <path d="M16 30h18M86 30h18M16 92h14M90 92h14" stroke="#b45309" strokeWidth="2.4" opacity=".7" />
+    <path d="M22 118c4-20 18-30 38-30s34 10 38 30z" fill="#92400e" />
+    <path d="M44 90h32l-16 28z" fill="#fef3c7" />
+    <path d="M44 90l16 28 16-28" fill="none" stroke="#d4af37" strokeWidth="2.4" strokeLinejoin="round" />
+    {/* hijab */}
+    <path d="M28 118c-4-34 2-66 14-80 6-7 12-10 18-10s12 3 18 10c12 14 18 46 14 80l-14-4c3-26 0-50-6-62-3-6-7-9-12-9s-9 3-12 9c-6 12-9 36-6 62z" fill="#b45309" />
+    <path d="M32 52c6-16 16-24 28-24s22 8 28 24c-8-8-17-12-28-12s-20 4-28 12z" fill="#d97706" />
+    <ellipse cx="60" cy="62" rx="23" ry="27" fill="#f6cfa6" />
+    <path d="M37 58c2-14 11-21 23-21s21 7 23 21c-6-9-13-13-23-13s-17 4-23 13z" fill="#b45309" />
+    <CharFace mood={mood} lip="#9a3412" />
+    {/* ledger */}
+    <g transform="translate(24 98) rotate(-8)"><rect x="-12" y="-15" width="24" height="30" rx="3" fill="#fef3c7" stroke="#92400e" strokeWidth="2.2" />
+      <path d="M-7-8h14M-7-2h14M-7 4h9" stroke="#b45309" strokeWidth="2" strokeLinecap="round" /><path d="M0-15v30" stroke="#d4af37" strokeWidth="1.6" /></g>
+    {/* balance scale */}
+    <g transform="translate(96 92)" stroke="#d4af37" strokeWidth="2.2" strokeLinecap="round" fill="none">
+      <path d="M0-18v30M-12 14h24M0-14h-13m13 0h13" /><path d="M-13-14l-5 9h10zM13-14l-5 9h10z" fill="rgba(212,175,55,.35)" /></g>
+    {mood === 'celebrate' && <path d="M98 24l1.4 3.6L103 29l-3.6 1.4L98 34l-1.4-3.6L93 29l3.6-1.4z" fill="#d4af37" />}
+  </CharShell>);
+}
+// يقين — medicine: sky hijab, white coat, stethoscope, pulse line.
+export function YaqinAvatar({ size = 96, mood = 'idle' }) {
+  return (<CharShell size={size} mood={mood} label="يقين" bg="#082f49" ring="#38bdf8">
+    <path d="M12 34h14l4-8 6 16 4-8h12M76 34h32" fill="none" stroke="#0284c7" strokeWidth="2.6" strokeLinejoin="round" opacity=".75" />
+    <path d="M22 118c4-20 18-30 38-30s34 10 38 30z" fill="#f8fafc" />
+    <path d="M44 90h32l-16 28z" fill="#0ea5e9" />
+    <path d="M44 90l16 28 16-28M38 118l10-26M82 118L72 92" fill="none" stroke="#bae6fd" strokeWidth="2.4" strokeLinejoin="round" />
+    <rect x="82" y="104" width="12" height="9" rx="2" fill="none" stroke="#38bdf8" strokeWidth="2" />
+    <path d="M88 106v5M85.5 108.5h5" stroke="#dc2626" strokeWidth="2.2" strokeLinecap="round" />
+    {/* hijab */}
+    <path d="M28 118c-4-34 2-66 14-80 6-7 12-10 18-10s12 3 18 10c12 14 18 46 14 80l-14-4c3-26 0-50-6-62-3-6-7-9-12-9s-9 3-12 9c-6 12-9 36-6 62z" fill="#0284c7" />
+    <path d="M32 52c6-16 16-24 28-24s22 8 28 24c-8-8-17-12-28-12s-20 4-28 12z" fill="#38bdf8" />
+    <ellipse cx="60" cy="62" rx="23" ry="27" fill="#f6cfa6" />
+    <path d="M37 58c2-14 11-21 23-21s21 7 23 21c-6-9-13-13-23-13s-17 4-23 13z" fill="#0284c7" />
+    <CharFace mood={mood} lip="#be3455" />
+    {/* stethoscope */}
+    <path d="M42 92q-2 18 12 20M78 92q2 14-6 19" fill="none" stroke="#0c4a6e" strokeWidth="3.4" strokeLinecap="round" />
+    <circle cx="70" cy="112" r="6" fill="#e0f2fe" stroke="#0284c7" strokeWidth="2.6" /><circle cx="70" cy="112" r="2.4" fill="#0284c7" />
+    <circle cx="42" cy="92" r="3.4" fill="#38bdf8" /><circle cx="78" cy="92" r="3.4" fill="#38bdf8" />
+    {mood === 'celebrate' && <path d="M20 24l1.4 3.6L25 29l-3.6 1.4L20 34l-1.4-3.6L15 29l3.6-1.4z" fill="#d4af37" />}
+  </CharShell>);
+}
+export const CHARACTER_AVATARS = { banafsaj: BanafsajAvatar, ilyas: IlyasAvatar, shaheen: ShaheenAvatar, panda: PandaAvatar, saleh: SalehAvatar, khawla: KhawlaAvatar, yaqin: YaqinAvatar, omar: OmarAvatar };

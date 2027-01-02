@@ -414,3 +414,31 @@ footer{display:flex;flex-direction:column;gap:4px;align-items:center}
 .inner-theme-tech::before{background:repeating-linear-gradient(90deg,rgba(45,212,191,.16) 0 2px,transparent 2px 44px),repeating-linear-gradient(0deg,rgba(45,212,191,.13) 0 2px,transparent 2px 44px),radial-gradient(circle at 78% 16%,rgba(14,149,148,.52),transparent 40%),linear-gradient(180deg,rgba(10,92,99,.10),rgba(4,47,46,.44))}
 .inner-theme-market::before{background:repeating-linear-gradient(45deg,rgba(201,162,39,.18) 0 26px,rgba(146,64,14,.18) 26px 52px),radial-gradient(circle at 50% 10%,rgba(245,197,66,.44),transparent 42%),linear-gradient(180deg,rgba(122,92,14,.10),rgba(69,26,3,.40))}
 .inner-theme-castle::before{background:repeating-linear-gradient(90deg,transparent 0 64px,rgba(220,38,38,.20) 64px 72px,transparent 72px 136px),radial-gradient(circle at 50% 8%,rgba(220,38,38,.50),transparent 44%),linear-gradient(180deg,rgba(69,10,10,.22),rgba(0,0,0,.58))}
+
+/* v4.0.0 بيوت المراحل داخل كل مملكة + ممالك باندا/خولة/يقين */
+.inner-theme-mosque::before{background:radial-gradient(circle at 50% 10%,rgba(15,157,108,.5),transparent 42%),repeating-linear-gradient(45deg,rgba(212,175,55,.12) 0 18px,transparent 18px 36px),linear-gradient(180deg,rgba(6,95,70,.14),rgba(2,44,34,.42))}
+.inner-theme-bamboo::before{background:repeating-linear-gradient(90deg,rgba(34,197,94,.22) 0 7px,transparent 7px 46px),radial-gradient(circle at 22% 84%,rgba(74,222,128,.4),transparent 36%),radial-gradient(circle at 80% 16%,rgba(212,175,55,.34),transparent 38%),linear-gradient(180deg,rgba(20,83,45,.12),rgba(5,46,22,.42))}
+.inner-theme-ledger::before{background:repeating-linear-gradient(0deg,rgba(245,158,11,.16) 0 2px,transparent 2px 34px),radial-gradient(circle at 50% 10%,rgba(180,83,9,.52),transparent 42%),linear-gradient(180deg,rgba(120,53,15,.14),rgba(69,26,3,.44))}
+.inner-theme-clinic::before{background:repeating-linear-gradient(90deg,rgba(56,189,248,.14) 0 2px,transparent 2px 44px),radial-gradient(circle at 78% 14%,rgba(2,132,199,.52),transparent 42%),linear-gradient(180deg,rgba(12,74,110,.12),rgba(8,47,73,.44))}
+.inner-node.inner-house{width:72px;height:76px;border:none;background:transparent;box-shadow:none;border-radius:0;padding:0;justify-content:flex-start}
+.inner-node.inner-house:hover:not(:disabled){transform:translate(-50%,-56%) scale(1.08)}
+.house-svg{width:64px;height:58px;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55));overflow:visible}
+.house-roof{fill:var(--k2);stroke:var(--gold);stroke-width:1.6;stroke-linejoin:round}
+.house-chimney{fill:var(--k2);stroke:rgba(255,255,255,.55);stroke-width:1}
+.house-body{fill:linear-gradient(160deg,var(--k),var(--k2));fill:var(--k);stroke:#fff;stroke-width:2}
+.house-window{fill:#fef9c3;stroke:rgba(0,0,0,.35);stroke-width:1.2}
+.house-window-bar{stroke:rgba(0,0,0,.4);stroke-width:1.2}
+.house-door{fill:var(--k2);stroke:var(--gold);stroke-width:1.6}
+.house-knob{fill:var(--gold)}
+.inner-house.done .house-body{fill:#16a34a}.inner-house.done .house-roof{fill:#14532d}
+.inner-house.current .house-window{fill:#fde68a}
+.inner-house.current .house-svg{animation:house-glow 1.6s ease-in-out infinite}
+.inner-house.locked{filter:grayscale(.95);opacity:.55}
+.house-num{position:absolute;top:34px;left:50%;transform:translateX(-50%);min-width:24px;height:24px;padding:0 4px;border-radius:999px;background:rgba(8,20,48,.92);border:2px solid var(--gold);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;z-index:2}
+.inner-house small{margin-top:1px;background:rgba(8,20,48,.85);border-radius:999px;padding:1px 8px;font-weight:800;white-space:nowrap}
+.inner-house.current small{color:var(--gold)}
+.inner-avatar.entering-house{animation:enter-house 1.2s ease-in-out infinite alternate}
+@keyframes house-glow{0%,100%{filter:drop-shadow(0 0 3px rgba(212,175,55,.35))}50%{filter:drop-shadow(0 0 13px rgba(212,175,55,.9))}}
+@keyframes enter-house{from{transform:translate(-50%,-132%) scale(1)}to{transform:translate(-50%,-104%) scale(.94)}}
+@media(max-width:640px){.inner-node.inner-house{width:62px;height:68px}.house-svg{width:56px;height:51px}.house-num{top:29px}}
+@media(prefers-reduced-motion:reduce){.inner-house.current .house-svg,.inner-avatar.entering-house{animation:none}}

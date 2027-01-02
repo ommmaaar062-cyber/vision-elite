@@ -1,8 +1,8 @@
 import assert from 'node:assert';
 import { KINGDOMS, kingdomState, loadKingdoms, kingdomLocked } from '../src/kingdoms.js';
 
-assert.deepEqual(KINGDOMS.map(k=>k.id), ['shahinaz','banafsaj','ilyas','shaheen','saleh','omar','rawnaq'], 'v3.4.2 order: shaheen playable between ilyas and saleh');
-assert.equal(KINGDOMS[3].closed, undefined); assert.equal(KINGDOMS[3].total, 50); assert.equal(KINGDOMS[3].level, 4); assert.equal(KINGDOMS.at(-1).level, 7);
+assert.deepEqual(KINGDOMS.map(k=>k.id), ['shahinaz','banafsaj','ilyas','shaheen','panda','saleh','khawla','yaqin','omar','rawnaq'], 'v4 order: panda after shaheen, khawla/yaqin before omar, rawnaq last');
+assert.equal(KINGDOMS[3].total, 50); assert.equal(KINGDOMS[3].level, 4); assert.deepEqual(KINGDOMS.map(k=>k.level), [1,2,3,4,5,6,7,8,9,10]); assert.ok(['panda','khawla','yaqin'].every(id=>KINGDOMS.find(k=>k.id===id).total===50));
 assert.ok(KINGDOMS.every(k=>k.rule.includes('سؤال واحد')), 'every kingdom stage = 1 question');
 assert.equal(KINGDOMS[0].difficulty.includes('سهل'), true);
 assert.equal(KINGDOMS.at(-1).difficulty, 'أسطوري ديكتاتوري');
@@ -31,14 +31,19 @@ r=kingdomState({shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels
 assert.equal(r[3].unlocked,false, 'shaheen locked before ilyas complete'); assert.equal(kingdomLocked(r,'shaheen'),true);
 r=kingdomState({shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)}});
 assert.equal(r[3].unlocked,true, 'shaheen opens after ilyas complete'); assert.equal(r[3].current,true);
-assert.equal(r[4].unlocked,false, 'saleh locked until shaheen complete'); assert.equal(kingdomLocked(r,'saleh'),true);
+assert.equal(r[4].unlocked,false, 'panda locked until shaheen complete'); assert.equal(kingdomLocked(r,'panda'),true);
 r=kingdomState({shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},shaheen:{levels:lv(50)}});
-assert.equal(r[3].complete,true); assert.equal(r[4].unlocked,true, 'saleh opens after shaheen complete'); assert.equal(r[4].current,true);
+assert.equal(r[3].complete,true); assert.equal(r[4].unlocked,true, 'panda opens after shaheen complete'); assert.equal(r[4].current,true); assert.equal(r[5].unlocked,false, 'saleh locked until panda complete');
 // grandfather: old shaheen progress stays unlocked
 r=kingdomState({shaheen:{levels:lv(3)}});
 assert.equal(r[3].unlocked,true, 'old shaheen progress preserved/unlocked');
 // complete chain to rawnaq
-const full={shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},shaheen:{levels:lv(50)},saleh:{levels:lv(50)},omar:{levels:lv(50)}};
+const full={shahinaz:{levels:lv(100)},banafsaj:{levels:lv(50)},ilyas:{levels:lv(50)},shaheen:{levels:lv(50)},panda:{levels:lv(50)},saleh:{levels:lv(50)},khawla:{levels:lv(50)},yaqin:{levels:lv(50)},omar:{levels:lv(50)}};
+// grandfather: old saleh/omar/rawnaq progress stays unlocked despite new kingdoms inserted before them
+r=kingdomState({saleh:{levels:lv(3)},omar:{levels:lv(2)}});
+assert.equal(r.find(x=>x.id==='saleh').unlocked,true,'old saleh progress grandfathered');
+assert.equal(r.find(x=>x.id==='omar').unlocked,true,'old omar progress grandfathered');
+assert.equal(r.find(x=>x.id==='panda').unlocked,false,'panda locked for new path');
 r=kingdomState(full);
 assert.equal(r.at(-1).unlocked,true); assert.equal(r.at(-1).current,true);
 console.log('test-kingdoms OK');
@@ -55,23 +60,25 @@ console.log('test-play-level OK');
 // v3.2 ascent: bottom->top, each win = one step
 import { ascentPosition, segmentSteps } from '../src/kingdoms.js';
 let a = ascentPosition(kingdomState({}));
-assert.equal(a.stepsDone, 0); assert.equal(a.totalSteps, 450); assert.equal(a.index, 0);
-assert.ok(a.fraction >= 0 && a.fraction < 1/7);
+assert.equal(a.stepsDone, 0); assert.equal(a.totalSteps, 600); assert.equal(a.index, 0);
+assert.ok(a.fraction >= 0 && a.fraction < 1/10);
 a = ascentPosition(kingdomState({ shahinaz: { levels: lv(50) } }));
 assert.equal(a.stepsDone, 50); assert.equal(a.stepsToNext, 50);
-assert.ok(Math.abs(a.fraction - 0.5/7) < 1e-9, 'half of first kingdom = half segment up');
+assert.ok(Math.abs(a.fraction - 0.5/10) < 1e-9, 'half of first kingdom = half segment up');
 const a2 = ascentPosition(kingdomState({ shahinaz: { levels: lv(51) } }));
 assert.equal(a2.stepsDone, a.stepsDone + 1, 'one more win = one more step');
 assert.ok(a2.fraction > a.fraction);
 a = ascentPosition(kingdomState(full));
-assert.equal(a.index, 6); assert.equal(a.next, null);
+assert.equal(a.index, 9); assert.equal(a.next, null);
 assert.deepEqual(segmentSteps({ done: 25, total: 50 }), [true,true,true,true,true,false,false,false,false,false]);
 assert.equal(segmentSteps({ done: 0, total: 100 }).filter(Boolean).length, 0);
 console.log('test-ascent OK');
 // v3.3 inner kingdom maps + question swap system
 import { INNER_THEMES, innerNodePos, innerBandOf } from '../src/kingdoms.js';
-assert.deepEqual(Object.keys(INNER_THEMES), ['shahinaz','banafsaj','ilyas','shaheen','saleh','omar','rawnaq']);
-assert.deepEqual(Object.values(INNER_THEMES).map(t=>t.terrain), ['village','ruins','stadium','mosque','tech','market','castle']);
+assert.deepEqual(Object.keys(INNER_THEMES), ['shahinaz','banafsaj','ilyas','shaheen','panda','saleh','khawla','yaqin','omar','rawnaq']);
+assert.deepEqual(Object.values(INNER_THEMES).map(t=>t.terrain), ['village','ruins','stadium','mosque','bamboo','tech','ledger','clinic','market','castle']);
+assert.ok(Object.values(INNER_THEMES).every(t=>t.house && t.house.includes('بيت')), 'every stage is a themed house');
+assert.equal(INNER_THEMES.panda.house,'بيت بامبو'); assert.equal(INNER_THEMES.khawla.house,'بيت دفتر'); assert.equal(INNER_THEMES.yaqin.house,'بيت شفاء');
 assert.ok(Object.values(INNER_THEMES).every(t=>t.scenery && t.landmarks.length===6), 'inner maps themed by character nature');
 assert.ok(INNER_THEMES.shahinaz.place.includes('قرية'));
 assert.ok(INNER_THEMES.rawnaq.place.includes('قلعة'));

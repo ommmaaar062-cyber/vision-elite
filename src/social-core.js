@@ -10,7 +10,7 @@ export const SOCIAL_CATEGORIES = [
   { id: 'fact', ar: 'معلومة', fr: 'Info', en: 'Fact' },
   { id: 'other', ar: 'أخرى', fr: 'Autre', en: 'Other' },
 ];
-export const SOCIAL_TAGS = ['الجدة شهيناز', 'رونق', 'بنفسج', 'صالح', 'إلياس', 'عمر', 'محمد شاهين',
+export const SOCIAL_TAGS = ['الجدة شهيناز', 'رونق', 'بنفسج', 'صالح', 'إلياس', 'عمر', 'محمد شاهين', 'باندا', 'خولة', 'يقين',
   'تاريخ', 'علوم', 'رياضة', 'دين', 'تقنية', 'اقتصاد', 'تراث', 'عام'];
 export const MAX_IMAGES = 4;
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
